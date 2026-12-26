@@ -47,6 +47,7 @@ class Game {
       lap: 1,
       checkpointPassed: false,
       elapsedTime: 0,
+      skidMarks: [],
       player: {
         x: CENTER_X - 28,
         y: startY,
@@ -156,17 +157,32 @@ class Game {
     // Decompose current velocity into forward and lateral (drift) components
     let forwardSpeed = p.vx * fx + p.vy * fy;
     let lateralSpeed = p.vx * rx + p.vy * ry;
+    const traction = CONFIG.PLAYER.ICE_TRACTION;
 
-    // Steering rotates the car (more responsive when moving, reverses when backing up)
+    // Turning: reduced authority when sliding sideways (icy understeer)
     const speedFactor = Math.min(1, Math.abs(forwardSpeed) / 90);
+    const slipRatio = Math.min(1, Math.abs(lateralSpeed) / 180);
+    const gripTurnFactor = traction + (1 - traction) * (1 - slipRatio * 0.65);
     const steerDir = forwardSpeed >= -5 ? 1 : -1;
-    p.angle += steerInput * CONFIG.PLAYER.TURN_RATE * (0.25 + 0.75 * speedFactor) * steerDir * dt;
+    p.angle +=
+      steerInput *
+      CONFIG.PLAYER.TURN_RATE *
+      (0.25 + 0.75 * speedFactor) *
+      gripTurnFactor *
+      steerDir *
+      dt;
 
-    // Apply throttle / braking
+    // Acceleration: slight wheelspin loss from low speed on ice
     if (throttleInput > 0) {
-      forwardSpeed += CONFIG.PLAYER.ACCEL * throttleInput * dt;
+      const wheelspinFactor = 0.65 + 0.35 * Math.min(1, Math.abs(forwardSpeed) / 120);
+      forwardSpeed += CONFIG.PLAYER.ACCEL * traction * wheelspinFactor * throttleInput * dt;
     } else if (throttleInput < 0) {
-      forwardSpeed += CONFIG.PLAYER.REVERSE_ACCEL * throttleInput * dt;
+      // Braking vs. reversing: ice extends stopping distance
+      if (forwardSpeed > 10) {
+        forwardSpeed += CONFIG.PLAYER.BRAKE_FORCE * traction * throttleInput * dt;
+      } else {
+        forwardSpeed += CONFIG.PLAYER.REVERSE_ACCEL * traction * throttleInput * dt;
+      }
     }
 
     // Apply icy forward drag and low lateral grip for drifting
@@ -189,6 +205,30 @@ class Game {
     // Integrate position
     p.x += p.vx * dt;
     p.y += p.vy * dt;
+
+    // Leave subtle ice skid marks when drifting sideways
+    if (Math.abs(lateralSpeed) > CONFIG.PLAYER.SLIP_MARK_THRESHOLD) {
+      const rearOffset = -CONFIG.PLAYER.LENGTH * 0.35;
+      const trackHalfW = CONFIG.PLAYER.WIDTH * 0.42;
+      for (const side of [-1, 1]) {
+        this.state.skidMarks.push({
+          x: p.x + nfx * rearOffset + nrx * (side * trackHalfW),
+          y: p.y + nfy * rearOffset + nry * (side * trackHalfW),
+          life: 1,
+        });
+      }
+      if (this.state.skidMarks.length > 160) {
+        this.state.skidMarks.splice(0, this.state.skidMarks.length - 160);
+      }
+    }
+
+    // Fade existing skid marks
+    for (let i = this.state.skidMarks.length - 1; i >= 0; i--) {
+      this.state.skidMarks[i].life -= dt * 0.55;
+      if (this.state.skidMarks[i].life <= 0) {
+        this.state.skidMarks.splice(i, 1);
+      }
+    }
 
     // Keep player inside the ice circuit corridor (between inner & outer barriers)
     const prevX = p.x - p.vx * dt;

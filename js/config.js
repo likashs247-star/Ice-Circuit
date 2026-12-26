@@ -50,11 +50,14 @@ const CONFIG = Object.freeze({
     LENGTH: 34,
     WIDTH: 18,
     ACCEL: 460,
-    REVERSE_ACCEL: 240,
+    BRAKE_FORCE: 240,
+    REVERSE_ACCEL: 220,
     MAX_SPEED: 380,
     MAX_REVERSE: 150,
     TURN_RATE: 3.1, // radians per second
     FORWARD_DRAG: 0.985,
-    LATERAL_GRIP: 0.92, // Low grip = icy drift slide
+    LATERAL_GRIP: 0.935, // Lower = slipperier lateral drift on ice
+    ICE_TRACTION: 0.72, // Grip multiplier affecting accel, braking & turning
+    SLIP_MARK_THRESHOLD: 55, // Lateral speed that leaves skid marks on ice
   }),
 });

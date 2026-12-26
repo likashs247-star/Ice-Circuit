@@ -92,6 +92,7 @@ class Renderer {
     this.drawIceCircuit(ctx);
     this.drawTrackBoundaries(ctx);
     this.drawStartLine(ctx);
+    this.drawSkidMarks(ctx, state.skidMarks || []);
     this.drawInnerIsland(ctx);
     this.drawTrees(ctx);
     this.drawPlayer(ctx, state.player);
@@ -195,6 +196,16 @@ class Renderer {
     ctx.setLineDash([22, 22]);
     ctx.stroke();
     ctx.restore();
+  }
+
+  drawSkidMarks(ctx, skidMarks) {
+    if (!skidMarks.length) return;
+    for (const mark of skidMarks) {
+      ctx.fillStyle = `rgba(230, 248, 255, ${(mark.life * 0.45).toFixed(2)})`;
+      ctx.beginPath();
+      ctx.arc(mark.x, mark.y, 2.2, 0, Math.PI * 2);
+      ctx.fill();
+    }
   }
 
   drawInnerIsland(ctx) {
