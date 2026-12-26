@@ -12,6 +12,7 @@ class Game {
       score: document.getElementById("hud-score"),
       lap: document.getElementById("hud-lap"),
       time: document.getElementById("hud-time"),
+      surface: document.getElementById("hud-surface"),
       menuOverlay: document.getElementById("overlay-menu"),
       pauseOverlay: document.getElementById("overlay-pause"),
       completeOverlay: document.getElementById("overlay-complete"),
@@ -408,6 +409,9 @@ class Game {
     this.ui.score.textContent = String(this.state.score);
     this.ui.lap.textContent = `${this.state.lap} / ${CONFIG.TOTAL_LAPS}`;
     this.ui.time.textContent = this._formatTime(this.state.elapsedTime);
+    const surface = this.state.currentSurface || CONFIG.SURFACES.NORMAL;
+    this.ui.surface.textContent = surface.label;
+    this.ui.surface.className = `hud-value surface-${surface.id}`;
   }
 
   _syncUI() {

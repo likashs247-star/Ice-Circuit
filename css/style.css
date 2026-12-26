@@ -86,6 +86,18 @@ body {
   color: var(--ice-light);
 }
 
+.surface-normal {
+  color: #b3e8ff;
+}
+
+.surface-slippery {
+  color: #7df9ff;
+}
+
+.surface-rough {
+  color: #ffd166;
+}
+
 .icon-btn {
   margin-left: auto;
   pointer-events: auto;
