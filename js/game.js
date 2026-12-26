@@ -14,6 +14,7 @@ class Game {
       time: document.getElementById("hud-time"),
       timeLabel: document.getElementById("hud-time").previousElementSibling,
       surface: document.getElementById("hud-surface"),
+      gripFill: document.getElementById("hud-grip-fill"),
       menuOverlay: document.getElementById("overlay-menu"),
       pauseOverlay: document.getElementById("overlay-pause"),
       completeOverlay: document.getElementById("overlay-complete"),
@@ -67,6 +68,7 @@ class Game {
         angle: 0,
         steerAngle: 0,
         isDrifting: false,
+        currentGrip: CONFIG.SURFACES.NORMAL.traction,
         hitFlash: 0,
         radius: CONFIG.PLAYER.RADIUS,
       },
@@ -197,6 +199,7 @@ class Game {
     const speedFactor = Math.min(1, Math.abs(forwardSpeed) / 90);
     const slipRatio = Math.min(1, Math.abs(lateralSpeed) / 180);
     const gripTurnFactor = traction + (1 - traction) * (1 - slipRatio * 0.65);
+    p.currentGrip = Math.max(0.08, Math.min(1, traction * (1 - slipRatio * 0.45) * (handbrake ? 0.6 : 1)));
     const driftTurnBoost = handbrake ? CONFIG.PLAYER.DRIFT_TURN_BOOST : 1;
     const steerDir = forwardSpeed >= -5 ? 1 : -1;
     p.angle +=
@@ -537,6 +540,12 @@ class Game {
     const surface = this.state.currentSurface || CONFIG.SURFACES.NORMAL;
     this.ui.surface.textContent = surface.label;
     this.ui.surface.className = `hud-value surface-${surface.id}`;
+
+    // Update live traction / grip indicator bar
+    const gripPct = Math.round((this.state.player.currentGrip ?? surface.traction) * 100);
+    this.ui.gripFill.style.width = `${gripPct}%`;
+    this.ui.gripFill.style.backgroundColor =
+      gripPct >= 70 ? "#52e09b" : gripPct >= 40 ? "#ffd166" : "#ff6b6b";
   }
 
   _syncUI() {
