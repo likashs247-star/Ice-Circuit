@@ -33,7 +33,9 @@ body {
 
 #game-container {
   position: relative;
-  width: min(96vw, 1120px);
+  /* Responsive scaling locked to fixed 16:9 (960x540) game resolution */
+  width: min(96vw, calc(96dvh * 16 / 9), 1280px);
+  height: min(96dvh, calc(96vw * 9 / 16), 720px);
   aspect-ratio: 16 / 9;
   border-radius: 16px;
   overflow: hidden;

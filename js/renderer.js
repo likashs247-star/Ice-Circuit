@@ -17,6 +17,18 @@ class Renderer {
     this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   }
 
+  /**
+   * Maps viewport coordinates (e.g. pointer/touch events) to the fixed
+   * logical game resolution (CONFIG.WIDTH x CONFIG.HEIGHT).
+   */
+  screenToGame(clientX, clientY) {
+    const rect = this.canvas.getBoundingClientRect();
+    return {
+      x: ((clientX - rect.left) / rect.width) * this.width,
+      y: ((clientY - rect.top) / rect.height) * this.height,
+    };
+  }
+
   render(state) {
     const ctx = this.ctx;
     ctx.clearRect(0, 0, this.width, this.height);
