@@ -21,6 +21,7 @@ class Game {
       gameoverTitle: document.getElementById("gameover-title"),
       gameoverSummary: document.getElementById("gameover-summary"),
       btnStart: document.getElementById("btn-start"),
+      btnChallenge: document.getElementById("btn-challenge"),
       btnPractice: document.getElementById("btn-practice"),
       btnPause: document.getElementById("btn-pause"),
       btnResume: document.getElementById("btn-resume"),
@@ -80,8 +81,9 @@ class Game {
 
     window.addEventListener("resize", () => this.renderer.resize());
 
-    this.ui.btnStart.addEventListener("click", () => this.start(false));
-    this.ui.btnPractice.addEventListener("click", () => this.start(true));
+    this.ui.btnStart.addEventListener("click", () => this.start(false, "training"));
+    this.ui.btnChallenge.addEventListener("click", () => this.start(false, "challenge"));
+    this.ui.btnPractice.addEventListener("click", () => this.start(true, "training"));
     this.ui.btnPause.addEventListener("click", () => this.togglePause());
     this.ui.btnResume.addEventListener("click", () => this.togglePause());
     this.ui.btnRestartPause.addEventListener("click", () => this.restart());
@@ -102,15 +104,26 @@ class Game {
     this._syncUI();
   }
 
-  start(isPractice = false) {
+  start(isPractice = false, presetKey = "training") {
+    this._applyTrackPreset(presetKey);
     this.state = this.createInitialState();
     this.state.mode = CONFIG.STATES.PLAYING;
     this.state.isPractice = isPractice;
+    this.state.trackPreset = presetKey;
     this._syncUI();
   }
 
+  _applyTrackPreset(presetKey) {
+    const preset = CONFIG.TRACK_PRESETS[presetKey] || CONFIG.TRACK_PRESETS.training;
+    CONFIG.TRACK.HALF_STRAIGHT = preset.HALF_STRAIGHT;
+    CONFIG.TRACK.OUTER_RADIUS = preset.OUTER_RADIUS;
+    CONFIG.TRACK.INNER_RADIUS = preset.INNER_RADIUS;
+    CONFIG.CHECKPOINTS = preset.CHECKPOINTS;
+    CONFIG.OBSTACLES = preset.OBSTACLES;
+  }
+
   restart() {
-    this.start(this.state.isPractice);
+    this.start(this.state.isPractice, this.state.trackPreset || "training");
   }
 
   togglePause() {

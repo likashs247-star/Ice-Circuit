@@ -65,29 +65,69 @@ const CONFIG = Object.freeze({
   }),
 
   // Ordered checkpoints around the counter-clockwise circuit
-  CHECKPOINTS: Object.freeze([
+  CHECKPOINTS: [
     { id: 1, x: 760, y: 270, w: 120, h: 24, label: "CP 1" },
     { id: 2, x: 480, y: 118, w: 24, h: 140, label: "CP 2" },
     { id: 3, x: 200, y: 270, w: 120, h: 24, label: "CP 3" },
-  ]),
+  ],
 
   // Track obstacles (ice cones & frozen boulders) positioned with clear racing lines
-  OBSTACLES: Object.freeze([
+  OBSTACLES: [
     { x: 350, y: 120, r: 14, type: "boulder" },
     { x: 615, y: 146, r: 11, type: "cone" },
     { x: 785, y: 270, r: 15, type: "boulder" },
     { x: 175, y: 270, r: 12, type: "cone" },
     { x: 640, y: 405, r: 11, type: "cone" },
-  ]),
+  ],
 
-  // Single-screen stadium training circuit with wide turns (960x540 canvas)
-  TRACK: Object.freeze({
+  // Single-screen stadium circuit (updated via applyTrackPreset)
+  TRACK: {
     CENTER_X: 480,
     CENTER_Y: 270,
-    HALF_STRAIGHT: 195, // Distance from center to each semicircle center
+    HALF_STRAIGHT: 195,
     OUTER_RADIUS: 222,
     INNER_RADIUS: 82,
     CURB_WIDTH: 10,
+  },
+
+  TRACK_PRESETS: Object.freeze({
+    training: Object.freeze({
+      name: "Training Circuit",
+      HALF_STRAIGHT: 195,
+      OUTER_RADIUS: 222,
+      INNER_RADIUS: 82,
+      CHECKPOINTS: [
+        { id: 1, x: 760, y: 270, w: 120, h: 24, label: "CP 1" },
+        { id: 2, x: 480, y: 118, w: 24, h: 140, label: "CP 2" },
+        { id: 3, x: 200, y: 270, w: 120, h: 24, label: "CP 3" },
+      ],
+      OBSTACLES: [
+        { x: 350, y: 120, r: 14, type: "boulder" },
+        { x: 615, y: 146, r: 11, type: "cone" },
+        { x: 785, y: 270, r: 15, type: "boulder" },
+        { x: 175, y: 270, r: 12, type: "cone" },
+        { x: 640, y: 405, r: 11, type: "cone" },
+      ],
+    }),
+    challenge: Object.freeze({
+      name: "Challenge Circuit",
+      HALF_STRAIGHT: 245,
+      OUTER_RADIUS: 184,
+      INNER_RADIUS: 98,
+      CHECKPOINTS: [
+        { id: 1, x: 825, y: 270, w: 96, h: 24, label: "CP 1" },
+        { id: 2, x: 480, y: 129, w: 24, h: 96, label: "CP 2" },
+        { id: 3, x: 135, y: 270, w: 96, h: 24, label: "CP 3" },
+      ],
+      OBSTACLES: [
+        { x: 330, y: 116, r: 13, type: "boulder" },
+        { x: 625, y: 142, r: 11, type: "cone" },
+        { x: 855, y: 270, r: 14, type: "boulder" },
+        { x: 108, y: 270, r: 14, type: "boulder" },
+        { x: 365, y: 416, r: 11, type: "cone" },
+        { x: 660, y: 400, r: 12, type: "cone" },
+      ],
+    }),
   }),
 
   PLAYER: Object.freeze({
