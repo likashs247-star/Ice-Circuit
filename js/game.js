@@ -70,6 +70,8 @@ class Game {
         isDrifting: false,
         currentGrip: CONFIG.SURFACES.NORMAL.traction,
         hitFlash: 0,
+        slowTimer: 0,
+        penaltyCooldown: 0,
         radius: CONFIG.PLAYER.RADIUS,
       },
     };
@@ -232,8 +234,9 @@ class Game {
     forwardSpeed *= forwardDrag;
     lateralSpeed *= lateralGrip;
 
-    // Clamp forward / reverse speeds
-    forwardSpeed = Math.max(-CONFIG.PLAYER.MAX_REVERSE, Math.min(CONFIG.PLAYER.MAX_SPEED, forwardSpeed));
+    // Clamp forward / reverse speeds (reduced temporarily after a collision)
+    const maxSpeed = p.slowTimer > 0 ? CONFIG.PLAYER.MAX_SPEED * 0.55 : CONFIG.PLAYER.MAX_SPEED;
+    forwardSpeed = Math.max(-CONFIG.PLAYER.MAX_REVERSE, Math.min(maxSpeed, forwardSpeed));
 
     // Recombine velocity using the updated heading
     const nfx = Math.cos(p.angle);
@@ -296,6 +299,8 @@ class Game {
     // Keep player sprite inside the ice circuit corridor and bounce off obstacles
     const prevX = p.x - p.vx * dt;
     if (p.hitFlash > 0) p.hitFlash = Math.max(0, p.hitFlash - dt * 4);
+    if (p.slowTimer > 0) p.slowTimer = Math.max(0, p.slowTimer - dt);
+    if (p.penaltyCooldown > 0) p.penaltyCooldown = Math.max(0, p.penaltyCooldown - dt);
     this._constrainToTrack(p);
     this._resolveObstacleCollisions(p);
 
@@ -437,6 +442,15 @@ class Game {
     }
   }
 
+  _applyCollisionPenalty(p, points, slowDuration) {
+    p.hitFlash = 1;
+    p.slowTimer = Math.max(p.slowTimer, slowDuration);
+    if (p.penaltyCooldown <= 0) {
+      this.state.score = Math.max(0, this.state.score - points);
+      p.penaltyCooldown = 0.65;
+    }
+  }
+
   _resolveObstacleCollisions(p) {
     const halfL = CONFIG.PLAYER.LENGTH / 2;
     const halfW = CONFIG.PLAYER.WIDTH / 2;
@@ -476,7 +490,7 @@ class Game {
         if (vn < 0) {
           p.vx -= 1.55 * vn * nx;
           p.vy -= 1.55 * vn * ny;
-          p.hitFlash = 1;
+          this._applyCollisionPenalty(p, 15, 0.9);
         }
       }
     }
@@ -502,7 +516,7 @@ class Game {
         if (vn > 0) {
           p.vx -= 1.4 * vn * nx;
           p.vy -= 1.4 * vn * ny;
-          p.hitFlash = 1;
+          this._applyCollisionPenalty(p, 10, 0.6);
         }
       } else if (dist < INNER_RADIUS) {
         const push = INNER_RADIUS - dist;
@@ -512,7 +526,7 @@ class Game {
         if (vn < 0) {
           p.vx -= 1.4 * vn * nx;
           p.vy -= 1.4 * vn * ny;
-          p.hitFlash = 1;
+          this._applyCollisionPenalty(p, 10, 0.6);
         }
       }
     }
