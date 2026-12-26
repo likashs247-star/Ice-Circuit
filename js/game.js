@@ -26,6 +26,7 @@ class Game {
       btnChallenge: document.getElementById("btn-challenge"),
       btnPractice: document.getElementById("btn-practice"),
       btnPause: document.getElementById("btn-pause"),
+      btnRestartHud: document.getElementById("btn-restart-hud"),
       btnResume: document.getElementById("btn-resume"),
       btnRestartPause: document.getElementById("btn-restart-pause"),
       btnNext: document.getElementById("btn-next"),
@@ -92,6 +93,7 @@ class Game {
     this.ui.btnChallenge.addEventListener("click", () => this.start(false, "challenge"));
     this.ui.btnPractice.addEventListener("click", () => this.start(true, "training"));
     this.ui.btnPause.addEventListener("click", () => this.togglePause());
+    this.ui.btnRestartHud.addEventListener("click", () => this.restart());
     this.ui.btnResume.addEventListener("click", () => this.togglePause());
     this.ui.btnRestartPause.addEventListener("click", () => this.restart());
     this.ui.btnNext.addEventListener("click", () => this.restart());

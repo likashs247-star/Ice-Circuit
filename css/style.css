@@ -133,7 +133,6 @@ body {
 }
 
 .icon-btn {
-  margin-left: auto;
   pointer-events: auto;
   width: 40px;
   height: 40px;
@@ -144,6 +143,10 @@ body {
   font-size: 1rem;
   cursor: pointer;
   transition: transform 0.12s ease, background 0.15s ease;
+}
+
+#btn-restart-hud {
+  margin-left: auto;
 }
 
 .icon-btn:hover {
