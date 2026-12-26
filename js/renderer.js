@@ -165,6 +165,26 @@ class Renderer {
     ctx.setLineDash([18, 16]);
     ctx.stroke();
     ctx.restore();
+
+    // Training guide chevrons showing counter-clockwise flow around the wide turns
+    this._drawGuideChevron(ctx, cx + hs + midRadius, cy, -Math.PI / 2);
+    this._drawGuideChevron(ctx, cx, cy - midRadius, Math.PI);
+    this._drawGuideChevron(ctx, cx - hs - midRadius, cy, Math.PI / 2);
+  }
+
+  _drawGuideChevron(ctx, x, y, angle) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(angle);
+    ctx.fillStyle = "rgba(255, 255, 255, 0.45)";
+    ctx.beginPath();
+    ctx.moveTo(12, 0);
+    ctx.lineTo(-8, -10);
+    ctx.lineTo(-3, 0);
+    ctx.lineTo(-8, 10);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
   }
 
   drawSurfaceZones(ctx) {

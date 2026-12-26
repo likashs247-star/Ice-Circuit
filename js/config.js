@@ -73,13 +73,13 @@ const CONFIG = Object.freeze({
     { x: 640, y: 405, r: 11, type: "cone" },
   ]),
 
-  // Stadium (capsule) track centered in the 960x540 canvas
+  // Single-screen stadium training circuit with wide turns (960x540 canvas)
   TRACK: Object.freeze({
     CENTER_X: 480,
     CENTER_Y: 270,
     HALF_STRAIGHT: 195, // Distance from center to each semicircle center
-    OUTER_RADIUS: 215,
-    INNER_RADIUS: 92,
+    OUTER_RADIUS: 222,
+    INNER_RADIUS: 82,
     CURB_WIDTH: 10,
   }),
 
