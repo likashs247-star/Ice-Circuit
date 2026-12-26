@@ -33,17 +33,20 @@ class Game {
   }
 
   createInitialState() {
+    const { CENTER_X, CENTER_Y, OUTER_RADIUS, INNER_RADIUS } = CONFIG.TRACK;
+    const startY = CENTER_Y + (OUTER_RADIUS + INNER_RADIUS) / 2;
+
     return {
       mode: CONFIG.STATES.MENU,
       score: 0,
       lap: 1,
       elapsedTime: 0,
       player: {
-        x: CONFIG.WIDTH / 2,
-        y: CONFIG.HEIGHT / 2,
+        x: CENTER_X - 28,
+        y: startY,
         vx: 0,
         vy: 0,
-        angle: -Math.PI / 2,
+        angle: 0,
         radius: CONFIG.PLAYER.RADIUS,
       },
     };
@@ -139,25 +142,42 @@ class Game {
       p.angle = Math.atan2(p.vy, p.vx);
     }
 
-    // Keep player inside arena bounds with soft bounce
-    const pad = 42 + p.radius;
-    if (p.x < pad) {
-      p.x = pad;
-      p.vx *= -0.45;
-    } else if (p.x > CONFIG.WIDTH - pad) {
-      p.x = CONFIG.WIDTH - pad;
-      p.vx *= -0.45;
-    }
-
-    if (p.y < pad) {
-      p.y = pad;
-      p.vy *= -0.45;
-    } else if (p.y > CONFIG.HEIGHT - pad) {
-      p.y = CONFIG.HEIGHT - pad;
-      p.vy *= -0.45;
-    }
+    // Keep player inside the ice circuit corridor (between inner & outer barriers)
+    this._constrainToTrack(p);
 
     this._updateHUD();
+  }
+
+  _constrainToTrack(p) {
+    const { CENTER_X: cx, CENTER_Y: cy, HALF_STRAIGHT: hs, OUTER_RADIUS, INNER_RADIUS } = CONFIG.TRACK;
+    // Closest point on the stadium center spine
+    const spineX = Math.max(cx - hs, Math.min(cx + hs, p.x));
+    const dx = p.x - spineX;
+    const dy = p.y - cy;
+    const dist = Math.hypot(dx, dy) || 0.0001;
+    const nx = dx / dist;
+    const ny = dy / dist;
+
+    const minDist = INNER_RADIUS + p.radius;
+    const maxDist = OUTER_RADIUS - p.radius;
+
+    if (dist > maxDist) {
+      p.x = spineX + nx * maxDist;
+      p.y = cy + ny * maxDist;
+      const vn = p.vx * nx + p.vy * ny;
+      if (vn > 0) {
+        p.vx -= 1.45 * vn * nx;
+        p.vy -= 1.45 * vn * ny;
+      }
+    } else if (dist < minDist) {
+      p.x = spineX + nx * minDist;
+      p.y = cy + ny * minDist;
+      const vn = p.vx * nx + p.vy * ny;
+      if (vn < 0) {
+        p.vx -= 1.45 * vn * nx;
+        p.vy -= 1.45 * vn * ny;
+      }
+    }
   }
 
   _updateHUD() {

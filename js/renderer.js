@@ -1,5 +1,5 @@
 /**
- * Canvas 2D renderer for Ice Circuit.
+ * Canvas 2D renderer for Ice Circuit's frozen racing environment.
  */
 class Renderer {
   constructor(canvas) {
@@ -7,6 +7,8 @@ class Renderer {
     this.ctx = canvas.getContext("2d");
     this.width = CONFIG.WIDTH;
     this.height = CONFIG.HEIGHT;
+    this.snowflakes = this._createSnowflakes(55);
+    this.trees = this._createTrees();
     this.resize();
   }
 
@@ -29,46 +31,250 @@ class Renderer {
     };
   }
 
+  _createSnowflakes(count) {
+    const flakes = [];
+    for (let i = 0; i < count; i++) {
+      flakes.push({
+        x: (i * 197.3) % this.width,
+        y: (i * 113.7) % this.height,
+        r: 1.2 + (i % 4) * 0.65,
+        speed: 18 + (i % 5) * 9,
+        drift: 8 + (i % 3) * 6,
+        phase: i * 0.9,
+      });
+    }
+    return flakes;
+  }
+
+  _createTrees() {
+    return [
+      // Outer snowy corners & edges
+      { x: 52, y: 58, s: 1.05 },
+      { x: 105, y: 42, s: 0.78 },
+      { x: 38, y: 126, s: 0.85 },
+      { x: 896, y: 62, s: 1.1 },
+      { x: 842, y: 40, s: 0.8 },
+      { x: 922, y: 140, s: 0.82 },
+      { x: 46, y: 472, s: 1.08 },
+      { x: 108, y: 498, s: 0.82 },
+      { x: 34, y: 406, s: 0.78 },
+      { x: 904, y: 474, s: 1.12 },
+      { x: 842, y: 500, s: 0.82 },
+      { x: 926, y: 398, s: 0.76 },
+      // Inner snow island cluster
+      { x: 418, y: 266, s: 0.86 },
+      { x: 480, y: 248, s: 1.02 },
+      { x: 540, y: 274, s: 0.84 },
+      { x: 452, y: 294, s: 0.72 },
+      { x: 514, y: 292, s: 0.7 },
+    ];
+  }
+
+  /**
+   * Builds a stadium (capsule) path centered at CONFIG.TRACK.CENTER_X/Y.
+   */
+  _traceStadium(ctx, radius) {
+    const { CENTER_X: cx, CENTER_Y: cy, HALF_STRAIGHT: hs } = CONFIG.TRACK;
+    ctx.beginPath();
+    ctx.moveTo(cx - hs, cy - radius);
+    ctx.lineTo(cx + hs, cy - radius);
+    ctx.arc(cx + hs, cy, radius, -Math.PI / 2, Math.PI / 2);
+    ctx.lineTo(cx - hs, cy + radius);
+    ctx.arc(cx - hs, cy, radius, Math.PI / 2, -Math.PI / 2);
+    ctx.closePath();
+  }
+
   render(state) {
     const ctx = this.ctx;
     ctx.clearRect(0, 0, this.width, this.height);
 
-    this.drawBackground(ctx);
-    this.drawTrackBounds(ctx);
+    this.drawSnowySurroundings(ctx);
+    this.drawIceCircuit(ctx);
+    this.drawTrackBoundaries(ctx);
+    this.drawStartLine(ctx);
+    this.drawInnerIsland(ctx);
+    this.drawTrees(ctx);
     this.drawPlayer(ctx, state.player);
+    this.drawSnowfall(ctx, state.elapsedTime || 0);
   }
 
-  drawBackground(ctx) {
-    ctx.fillStyle = CONFIG.COLORS.BG;
+  drawSnowySurroundings(ctx) {
+    const grad = ctx.createLinearGradient(0, 0, 0, this.height);
+    grad.addColorStop(0, CONFIG.COLORS.SNOW_LIGHT);
+    grad.addColorStop(0.55, CONFIG.COLORS.SNOW_MID);
+    grad.addColorStop(1, CONFIG.COLORS.SNOW_SHADOW);
+    ctx.fillStyle = grad;
     ctx.fillRect(0, 0, this.width, this.height);
 
-    // Subtle ice surface panel
-    const pad = 42;
-    ctx.fillStyle = CONFIG.COLORS.ICE_SURFACE;
-    ctx.fillRect(pad, pad, this.width - pad * 2, this.height - pad * 2);
-
-    // Subtle ice grid
-    ctx.strokeStyle = CONFIG.COLORS.GRID_LINE;
-    ctx.lineWidth = 1;
-    const step = 48;
-
+    // Soft snowdrifts across the backdrop
+    ctx.fillStyle = "rgba(255, 255, 255, 0.45)";
     ctx.beginPath();
-    for (let x = pad; x <= this.width - pad; x += step) {
-      ctx.moveTo(x, pad);
-      ctx.lineTo(x, this.height - pad);
+    ctx.ellipse(160, 80, 190, 62, -0.1, 0, Math.PI * 2);
+    ctx.ellipse(820, 95, 210, 68, 0.12, 0, Math.PI * 2);
+    ctx.ellipse(150, 480, 220, 70, 0.08, 0, Math.PI * 2);
+    ctx.ellipse(800, 470, 240, 74, -0.08, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  drawIceCircuit(ctx) {
+    const { CENTER_X: cx, CENTER_Y: cy, OUTER_RADIUS, INNER_RADIUS } = CONFIG.TRACK;
+    const midRadius = (OUTER_RADIUS + INNER_RADIUS) / 2;
+
+    // Outer drop shadow of the frozen circuit basin
+    ctx.save();
+    ctx.translate(0, 6);
+    this._traceStadium(ctx, OUTER_RADIUS + 8);
+    ctx.fillStyle = "rgba(25, 72, 104, 0.18)";
+    ctx.fill();
+    ctx.restore();
+
+    // Base frozen ice surface
+    this._traceStadium(ctx, OUTER_RADIUS);
+    const iceGrad = ctx.createLinearGradient(cx, cy - OUTER_RADIUS, cx, cy + OUTER_RADIUS);
+    iceGrad.addColorStop(0, CONFIG.COLORS.ICE_LIGHT);
+    iceGrad.addColorStop(0.5, CONFIG.COLORS.ICE_BASE);
+    iceGrad.addColorStop(1, "#5aa2c7");
+    ctx.fillStyle = iceGrad;
+    ctx.fill();
+
+    // Clipped diagonal ice glare streaks
+    ctx.save();
+    this._traceStadium(ctx, OUTER_RADIUS);
+    ctx.clip();
+    ctx.fillStyle = CONFIG.COLORS.ICE_GLARE;
+    for (let x = -120; x < this.width + 160; x += 150) {
+      ctx.beginPath();
+      ctx.moveTo(x, 0);
+      ctx.lineTo(x + 48, 0);
+      ctx.lineTo(x - 110, this.height);
+      ctx.lineTo(x - 158, this.height);
+      ctx.closePath();
+      ctx.fill();
     }
-    for (let y = pad; y <= this.height - pad; y += step) {
-      ctx.moveTo(pad, y);
-      ctx.lineTo(this.width - pad, y);
-    }
+    ctx.restore();
+
+    // Subtle dashed racing center line
+    ctx.save();
+    this._traceStadium(ctx, midRadius);
+    ctx.strokeStyle = CONFIG.COLORS.LANE_LINE;
+    ctx.lineWidth = 3;
+    ctx.setLineDash([18, 16]);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  drawTrackBoundaries(ctx) {
+    const { OUTER_RADIUS, INNER_RADIUS, CURB_WIDTH } = CONFIG.TRACK;
+
+    // Outer barrier rim + striped curb
+    this._traceStadium(ctx, OUTER_RADIUS + CURB_WIDTH);
+    ctx.strokeStyle = CONFIG.COLORS.BARRIER_OUTER;
+    ctx.lineWidth = 5;
+    ctx.stroke();
+
+    this._drawStripedCurb(ctx, OUTER_RADIUS + CURB_WIDTH / 2, CURB_WIDTH);
+
+    // Inner barrier rim + striped curb
+    this._drawStripedCurb(ctx, INNER_RADIUS - CURB_WIDTH / 2, CURB_WIDTH);
+    this._traceStadium(ctx, INNER_RADIUS - CURB_WIDTH);
+    ctx.strokeStyle = CONFIG.COLORS.BARRIER_OUTER;
+    ctx.lineWidth = 4;
     ctx.stroke();
   }
 
-  drawTrackBounds(ctx) {
-    const pad = 42;
-    ctx.strokeStyle = CONFIG.COLORS.TRACK_BORDER;
-    ctx.lineWidth = 3;
-    ctx.strokeRect(pad, pad, this.width - pad * 2, this.height - pad * 2);
+  _drawStripedCurb(ctx, radius, width) {
+    ctx.save();
+    this._traceStadium(ctx, radius);
+    ctx.strokeStyle = CONFIG.COLORS.CURB_A;
+    ctx.lineWidth = width;
+    ctx.stroke();
+
+    this._traceStadium(ctx, radius);
+    ctx.strokeStyle = CONFIG.COLORS.CURB_B;
+    ctx.lineWidth = width;
+    ctx.setLineDash([22, 22]);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  drawInnerIsland(ctx) {
+    const { INNER_RADIUS } = CONFIG.TRACK;
+    const islandRadius = INNER_RADIUS - CONFIG.TRACK.CURB_WIDTH - 2;
+
+    this._traceStadium(ctx, islandRadius);
+    const grad = ctx.createRadialGradient(
+      CONFIG.TRACK.CENTER_X,
+      CONFIG.TRACK.CENTER_Y - 18,
+      12,
+      CONFIG.TRACK.CENTER_X,
+      CONFIG.TRACK.CENTER_Y,
+      islandRadius + 160
+    );
+    grad.addColorStop(0, "#f5fbff");
+    grad.addColorStop(1, CONFIG.COLORS.SNOW_MID);
+    ctx.fillStyle = grad;
+    ctx.fill();
+  }
+
+  drawStartLine(ctx) {
+    const { CENTER_X: cx, CENTER_Y: cy, OUTER_RADIUS, INNER_RADIUS } = CONFIG.TRACK;
+    const topY = cy + INNER_RADIUS;
+    const bottomY = cy + OUTER_RADIUS;
+    const rows = 8;
+    const cols = 2;
+    const cellH = (bottomY - topY) / rows;
+    const cellW = 12;
+    const startX = cx - cellW;
+
+    for (let r = 0; r < rows; r++) {
+      for (let c = 0; c < cols; c++) {
+        ctx.fillStyle = (r + c) % 2 === 0 ? "#ffffff" : "#0d3552";
+        ctx.fillRect(startX + c * cellW, topY + r * cellH, cellW, cellH);
+      }
+    }
+
+    // Direction chevron right after start line
+    ctx.fillStyle = "rgba(255, 255, 255, 0.7)";
+    ctx.beginPath();
+    ctx.moveTo(cx + 38, (topY + bottomY) / 2);
+    ctx.lineTo(cx + 22, (topY + bottomY) / 2 - 12);
+    ctx.lineTo(cx + 26, (topY + bottomY) / 2);
+    ctx.lineTo(cx + 22, (topY + bottomY) / 2 + 12);
+    ctx.closePath();
+    ctx.fill();
+  }
+
+  drawTrees(ctx) {
+    for (const t of this.trees) {
+      ctx.save();
+      ctx.translate(t.x, t.y);
+      ctx.scale(t.s, t.s);
+
+      // Tree shadow on snow
+      ctx.fillStyle = "rgba(18, 56, 82, 0.16)";
+      ctx.beginPath();
+      ctx.ellipse(5, 6, 18, 12, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Pine layers
+      ctx.fillStyle = CONFIG.COLORS.TREE_DARK;
+      ctx.beginPath();
+      ctx.arc(0, 0, 17, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = CONFIG.COLORS.TREE_LIGHT;
+      ctx.beginPath();
+      ctx.arc(-1, -1, 12, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Snow cap
+      ctx.fillStyle = CONFIG.COLORS.TREE_SNOW;
+      ctx.beginPath();
+      ctx.arc(-2, -2, 6, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.restore();
+    }
   }
 
   drawPlayer(ctx, player) {
@@ -78,13 +284,15 @@ class Renderer {
     // Ground shadow
     ctx.fillStyle = CONFIG.COLORS.SHADOW;
     ctx.beginPath();
-    ctx.ellipse(0, 6, player.radius, player.radius * 0.65, 0, 0, Math.PI * 2);
+    ctx.ellipse(0, 5, player.radius, player.radius * 0.65, 0, 0, Math.PI * 2);
     ctx.fill();
 
     ctx.rotate(player.angle);
 
     // Craft body
     ctx.fillStyle = CONFIG.COLORS.PLAYER;
+    ctx.strokeStyle = CONFIG.COLORS.BARRIER_OUTER;
+    ctx.lineWidth = 2;
     ctx.beginPath();
     ctx.moveTo(player.radius + 4, 0);
     ctx.lineTo(-player.radius, -player.radius * 0.78);
@@ -92,6 +300,7 @@ class Renderer {
     ctx.lineTo(-player.radius, player.radius * 0.78);
     ctx.closePath();
     ctx.fill();
+    ctx.stroke();
 
     // Accent stripe
     ctx.fillStyle = CONFIG.COLORS.PLAYER_ACCENT;
@@ -103,5 +312,16 @@ class Renderer {
     ctx.fill();
 
     ctx.restore();
+  }
+
+  drawSnowfall(ctx, time) {
+    ctx.fillStyle = "rgba(255, 255, 255, 0.75)";
+    for (const f of this.snowflakes) {
+      const y = (f.y + time * f.speed) % this.height;
+      const x = (f.x + Math.sin(time * 0.9 + f.phase) * f.drift + this.width) % this.width;
+      ctx.beginPath();
+      ctx.arc(x, y, f.r, 0, Math.PI * 2);
+      ctx.fill();
+    }
   }
 }

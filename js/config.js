@@ -15,17 +15,36 @@ const CONFIG = Object.freeze({
   }),
 
   COLORS: Object.freeze({
-    BG: "#0a2036",
-    ICE_SURFACE: "#123452",
-    GRID_LINE: "rgba(168, 240, 255, 0.08)",
-    TRACK_BORDER: "#5ce1ff",
+    SNOW_LIGHT: "#edf6fc",
+    SNOW_MID: "#d4e8f4",
+    SNOW_SHADOW: "#a8c9de",
+    ICE_BASE: "#76b8d9",
+    ICE_LIGHT: "#b3e0f5",
+    ICE_GLARE: "rgba(255, 255, 255, 0.28)",
+    LANE_LINE: "rgba(255, 255, 255, 0.35)",
+    CURB_A: "#eef9ff",
+    CURB_B: "#1f6f9c",
+    BARRIER_OUTER: "#0d3552",
+    TREE_DARK: "#1e4b5f",
+    TREE_LIGHT: "#2f6b82",
+    TREE_SNOW: "#f2f9fd",
     PLAYER: "#eef9ff",
-    PLAYER_ACCENT: "#5ce1ff",
-    SHADOW: "rgba(0, 0, 0, 0.35)",
+    PLAYER_ACCENT: "#ff6b6b",
+    SHADOW: "rgba(10, 42, 66, 0.3)",
+  }),
+
+  // Stadium (capsule) track centered in the 960x540 canvas
+  TRACK: Object.freeze({
+    CENTER_X: 480,
+    CENTER_Y: 270,
+    HALF_STRAIGHT: 195, // Distance from center to each semicircle center
+    OUTER_RADIUS: 215,
+    INNER_RADIUS: 92,
+    CURB_WIDTH: 10,
   }),
 
   PLAYER: Object.freeze({
-    RADIUS: 14,
+    RADIUS: 13,
     ACCEL: 520,
     MAX_SPEED: 360,
     ICE_DRAG: 0.985, // Low friction for icy drift feel
