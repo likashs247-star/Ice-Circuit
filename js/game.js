@@ -21,6 +21,7 @@ class Game {
       gameoverTitle: document.getElementById("gameover-title"),
       gameoverSummary: document.getElementById("gameover-summary"),
       btnStart: document.getElementById("btn-start"),
+      btnPractice: document.getElementById("btn-practice"),
       btnPause: document.getElementById("btn-pause"),
       btnResume: document.getElementById("btn-resume"),
       btnRestartPause: document.getElementById("btn-restart-pause"),
@@ -44,6 +45,7 @@ class Game {
 
     return {
       mode: CONFIG.STATES.MENU,
+      isPractice: false,
       score: 0,
       lap: 1,
       checkpointPassed: false,
@@ -76,7 +78,8 @@ class Game {
 
     window.addEventListener("resize", () => this.renderer.resize());
 
-    this.ui.btnStart.addEventListener("click", () => this.start());
+    this.ui.btnStart.addEventListener("click", () => this.start(false));
+    this.ui.btnPractice.addEventListener("click", () => this.start(true));
     this.ui.btnPause.addEventListener("click", () => this.togglePause());
     this.ui.btnResume.addEventListener("click", () => this.togglePause());
     this.ui.btnRestartPause.addEventListener("click", () => this.restart());
@@ -97,14 +100,15 @@ class Game {
     this._syncUI();
   }
 
-  start() {
+  start(isPractice = false) {
     this.state = this.createInitialState();
     this.state.mode = CONFIG.STATES.PLAYING;
+    this.state.isPractice = isPractice;
     this._syncUI();
   }
 
   restart() {
-    this.start();
+    this.start(this.state.isPractice);
   }
 
   togglePause() {
@@ -289,8 +293,8 @@ class Game {
       this.state.lap += 1;
     }
 
-    // Trigger Game Over if time limit expires
-    if (this.state.elapsedTime >= CONFIG.TIME_LIMIT) {
+    // Trigger Game Over if time limit expires (disabled in Practice mode)
+    if (!this.state.isPractice && this.state.elapsedTime >= CONFIG.TIME_LIMIT) {
       this.endGame("TIME'S UP!");
       return;
     }
@@ -407,7 +411,9 @@ class Game {
 
   _updateHUD() {
     this.ui.score.textContent = String(this.state.score);
-    this.ui.lap.textContent = `${this.state.lap} / ${CONFIG.TOTAL_LAPS}`;
+    this.ui.lap.textContent = this.state.isPractice
+      ? `FREE (${this.state.lap})`
+      : `${this.state.lap} / ${CONFIG.TOTAL_LAPS}`;
     this.ui.time.textContent = this._formatTime(this.state.elapsedTime);
     const surface = this.state.currentSurface || CONFIG.SURFACES.NORMAL;
     this.ui.surface.textContent = surface.label;
