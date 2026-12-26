@@ -12,6 +12,7 @@ class Game {
       score: document.getElementById("hud-score"),
       lap: document.getElementById("hud-lap"),
       time: document.getElementById("hud-time"),
+      timeLabel: document.getElementById("hud-time").previousElementSibling,
       surface: document.getElementById("hud-surface"),
       menuOverlay: document.getElementById("overlay-menu"),
       pauseOverlay: document.getElementById("overlay-pause"),
@@ -310,8 +311,12 @@ class Game {
     // Track ordered checkpoints, completed laps, and overall progress
     this._updateCheckpointsAndLaps(p, prevX);
 
-    // Trigger Game Over if time limit expires (disabled in Practice mode)
-    if (!this.state.isPractice && this.state.elapsedTime >= CONFIG.TIME_LIMIT) {
+    // Trigger Game Over if time limit expires in Level 2 (Challenge Circuit)
+    if (
+      !this.state.isPractice &&
+      this.state.trackPreset === "challenge" &&
+      this.state.elapsedTime >= CONFIG.TIME_LIMIT
+    ) {
       this.endGame("TIME'S UP!");
       return;
     }
@@ -516,13 +521,17 @@ class Game {
       ? `FREE (${this.state.lap})`
       : `${this.state.lap} / ${CONFIG.TOTAL_LAPS}`;
 
-    if (this.state.isPractice) {
-      this.ui.time.textContent = this._formatTime(this.state.elapsedTime);
-      this.ui.time.classList.remove("time-warning");
-    } else {
+    if (this.state.trackPreset === "challenge" && !this.state.isPractice) {
+      // Level 2 (Challenge): display remaining countdown time
       const remaining = Math.max(0, CONFIG.TIME_LIMIT - this.state.elapsedTime);
+      this.ui.timeLabel.textContent = "TIME LEFT";
       this.ui.time.textContent = this._formatTime(remaining);
       this.ui.time.classList.toggle("time-warning", remaining <= 10);
+    } else {
+      // Level 1 (Training / Practice): display elapsed time
+      this.ui.timeLabel.textContent = "TIME";
+      this.ui.time.textContent = this._formatTime(this.state.elapsedTime);
+      this.ui.time.classList.remove("time-warning");
     }
 
     const surface = this.state.currentSurface || CONFIG.SURFACES.NORMAL;
