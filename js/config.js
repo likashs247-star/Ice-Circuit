@@ -64,6 +64,13 @@ const CONFIG = Object.freeze({
     }),
   }),
 
+  // Ordered checkpoints around the counter-clockwise circuit
+  CHECKPOINTS: Object.freeze([
+    { id: 1, x: 760, y: 270, w: 120, h: 24, label: "CP 1" },
+    { id: 2, x: 480, y: 118, w: 24, h: 140, label: "CP 2" },
+    { id: 3, x: 200, y: 270, w: 120, h: 24, label: "CP 3" },
+  ]),
+
   // Track obstacles (ice cones & frozen boulders) positioned with clear racing lines
   OBSTACLES: Object.freeze([
     { x: 350, y: 120, r: 14, type: "boulder" },

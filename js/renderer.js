@@ -91,6 +91,7 @@ class Renderer {
     this.drawSnowySurroundings(ctx);
     this.drawIceCircuit(ctx);
     this.drawSurfaceZones(ctx);
+    this.drawCheckpoints(ctx, state.nextCheckpoint || 0);
     this.drawTrackBoundaries(ctx);
     this.drawStartLine(ctx);
     this.drawSkidMarks(ctx, state.skidMarks || []);
@@ -233,6 +234,28 @@ class Renderer {
     ctx.stroke();
 
     ctx.restore();
+  }
+
+  drawCheckpoints(ctx, nextCheckpoint) {
+    CONFIG.CHECKPOINTS.forEach((cp, index) => {
+      const isPassed = index < nextCheckpoint;
+      const isNext = index === nextCheckpoint;
+      ctx.save();
+      ctx.fillStyle = isPassed
+        ? "rgba(82, 224, 155, 0.25)"
+        : isNext
+        ? "rgba(92, 225, 255, 0.35)"
+        : "rgba(255, 255, 255, 0.14)";
+      ctx.fillRect(cp.x - cp.w / 2, cp.y - cp.h / 2, cp.w, cp.h);
+
+      if (isNext) {
+        ctx.strokeStyle = "rgba(255, 255, 255, 0.7)";
+        ctx.lineWidth = 2;
+        ctx.setLineDash([8, 6]);
+        ctx.strokeRect(cp.x - cp.w / 2, cp.y - cp.h / 2, cp.w, cp.h);
+      }
+      ctx.restore();
+    });
   }
 
   drawTrackBoundaries(ctx) {

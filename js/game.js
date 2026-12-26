@@ -48,7 +48,9 @@ class Game {
       isPractice: false,
       score: 0,
       lap: 1,
-      checkpointPassed: false,
+      completedLaps: 0,
+      nextCheckpoint: 0,
+      progress: 0,
       elapsedTime: 0,
       currentSurface: CONFIG.SURFACES.NORMAL,
       skidMarks: [],
@@ -274,24 +276,8 @@ class Game {
     this._constrainToTrack(p);
     this._resolveObstacleCollisions(p);
 
-    // Track lap progression (top checkpoint -> bottom start/finish line)
-    const { CENTER_X: cx, CENTER_Y: cy } = CONFIG.TRACK;
-    if (p.y < cy - 20 && Math.abs(p.x - cx) < 60) {
-      this.state.checkpointPassed = true;
-    } else if (
-      this.state.checkpointPassed &&
-      p.y > cy + 20 &&
-      prevX < cx &&
-      p.x >= cx
-    ) {
-      this.state.checkpointPassed = false;
-      this.state.score += 100;
-      if (this.state.lap >= CONFIG.TOTAL_LAPS) {
-        this.completeLevel();
-        return;
-      }
-      this.state.lap += 1;
-    }
+    // Track ordered checkpoints, completed laps, and overall progress
+    this._updateCheckpointsAndLaps(p, prevX);
 
     // Trigger Game Over if time limit expires (disabled in Practice mode)
     if (!this.state.isPractice && this.state.elapsedTime >= CONFIG.TIME_LIMIT) {
@@ -300,6 +286,42 @@ class Game {
     }
 
     this._updateHUD();
+  }
+
+  _updateCheckpointsAndLaps(p, prevX) {
+    const cps = CONFIG.CHECKPOINTS;
+    const totalGates = cps.length + 1; // checkpoints + start/finish line
+
+    if (this.state.nextCheckpoint < cps.length) {
+      const cp = cps[this.state.nextCheckpoint];
+      if (
+        Math.abs(p.x - cp.x) <= cp.w / 2 + p.radius &&
+        Math.abs(p.y - cp.y) <= cp.h / 2 + p.radius
+      ) {
+        this.state.nextCheckpoint += 1;
+        this.state.score += 25;
+      }
+    } else {
+      // All checkpoints passed -> check start/finish line crossing
+      const { CENTER_X: cx, CENTER_Y: cy } = CONFIG.TRACK;
+      if (p.y > cy + 20 && prevX < cx && p.x >= cx) {
+        this.state.nextCheckpoint = 0;
+        this.state.completedLaps += 1;
+        this.state.score += 100;
+
+        if (!this.state.isPractice && this.state.completedLaps >= CONFIG.TOTAL_LAPS) {
+          this.state.progress = 100;
+          this.completeLevel();
+          return;
+        }
+        this.state.lap += 1;
+      }
+    }
+
+    // Overall progress percentage (0 - 100)
+    const lapFraction = this.state.nextCheckpoint / totalGates;
+    const totalProgress = ((this.state.completedLaps + lapFraction) / CONFIG.TOTAL_LAPS) * 100;
+    this.state.progress = Math.min(100, Math.round(totalProgress));
   }
 
   _getSurfaceAt(x, y) {
