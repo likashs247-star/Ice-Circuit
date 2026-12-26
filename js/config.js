@@ -35,6 +35,35 @@ const CONFIG = Object.freeze({
     SHADOW: "rgba(10, 42, 66, 0.3)",
   }),
 
+  // Track surface types affecting traction, grip, and rolling drag
+  SURFACES: Object.freeze({
+    NORMAL: Object.freeze({
+      id: "normal",
+      label: "NORMAL ICE",
+      traction: 0.72,
+      lateralGrip: 0.935,
+      forwardDrag: 0.985,
+    }),
+    SLIPPERY: Object.freeze({
+      id: "slippery",
+      label: "SLIPPERY ICE",
+      traction: 0.48,
+      lateralGrip: 0.975,
+      forwardDrag: 0.992,
+      color: "rgba(190, 244, 255, 0.58)",
+      stroke: "rgba(255, 255, 255, 0.65)",
+    }),
+    ROUGH: Object.freeze({
+      id: "rough",
+      label: "ROUGH ICE",
+      traction: 0.92,
+      lateralGrip: 0.875,
+      forwardDrag: 0.968,
+      color: "rgba(56, 108, 138, 0.42)",
+      stroke: "rgba(28, 72, 98, 0.4)",
+    }),
+  }),
+
   // Stadium (capsule) track centered in the 960x540 canvas
   TRACK: Object.freeze({
     CENTER_X: 480,

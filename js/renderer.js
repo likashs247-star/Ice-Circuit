@@ -90,6 +90,7 @@ class Renderer {
 
     this.drawSnowySurroundings(ctx);
     this.drawIceCircuit(ctx);
+    this.drawSurfaceZones(ctx);
     this.drawTrackBoundaries(ctx);
     this.drawStartLine(ctx);
     this.drawSkidMarks(ctx, state.skidMarks || []);
@@ -162,6 +163,54 @@ class Renderer {
     ctx.lineWidth = 3;
     ctx.setLineDash([18, 16]);
     ctx.stroke();
+    ctx.restore();
+  }
+
+  drawSurfaceZones(ctx) {
+    const { CENTER_X: cx, CENTER_Y: cy, HALF_STRAIGHT: hs, OUTER_RADIUS, INNER_RADIUS } = CONFIG.TRACK;
+    const midRadius = (OUTER_RADIUS + INNER_RADIUS) / 2;
+    const bandWidth = OUTER_RADIUS - INNER_RADIUS - 4;
+
+    ctx.save();
+    this._traceStadium(ctx, OUTER_RADIUS);
+    ctx.clip();
+
+    // Slippery Ice zones on the left and right curved corners
+    ctx.strokeStyle = CONFIG.SURFACES.SLIPPERY.color;
+    ctx.lineWidth = bandWidth;
+    ctx.beginPath();
+    ctx.arc(cx + hs, cy, midRadius, -Math.PI * 0.42, Math.PI * 0.42);
+    ctx.stroke();
+
+    ctx.beginPath();
+    ctx.arc(cx - hs, cy, midRadius, Math.PI * 0.58, Math.PI * 1.42);
+    ctx.stroke();
+
+    // Rough Ice zone along the top straightaway
+    ctx.fillStyle = CONFIG.SURFACES.ROUGH.color;
+    ctx.fillRect(cx - hs + 20, cy - OUTER_RADIUS, (hs - 20) * 2, bandWidth + 4);
+
+    // Subtle frosted speckles inside the rough ice zone
+    ctx.fillStyle = "rgba(255, 255, 255, 0.35)";
+    for (let x = cx - hs + 34; x < cx + hs - 28; x += 22) {
+      for (let y = cy - OUTER_RADIUS + 14; y < cy - INNER_RADIUS - 8; y += 18) {
+        const ox = ((x * 7 + y * 3) % 9) - 4;
+        const oy = ((x * 5 + y * 11) % 7) - 3;
+        ctx.fillRect(x + ox, y + oy, 3, 2);
+      }
+    }
+
+    // Subtle glassy sheen arcs on slippery corners
+    ctx.strokeStyle = CONFIG.SURFACES.SLIPPERY.stroke;
+    ctx.lineWidth = 2;
+    ctx.setLineDash([12, 18]);
+    ctx.beginPath();
+    ctx.arc(cx + hs, cy, midRadius + 16, -Math.PI * 0.35, Math.PI * 0.35);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(cx - hs, cy, midRadius + 16, Math.PI * 0.65, Math.PI * 1.35);
+    ctx.stroke();
+
     ctx.restore();
   }
 

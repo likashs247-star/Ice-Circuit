@@ -47,6 +47,7 @@ class Game {
       lap: 1,
       checkpointPassed: false,
       elapsedTime: 0,
+      currentSurface: CONFIG.SURFACES.NORMAL,
       skidMarks: [],
       sprayParticles: [],
       player: {
@@ -156,10 +157,14 @@ class Game {
     const rx = -fy;
     const ry = fx;
 
+    // Determine the ice surface beneath the car
+    const surface = this._getSurfaceAt(p.x, p.y);
+    this.state.currentSurface = surface;
+
     // Decompose current velocity into forward and lateral (drift) components
     let forwardSpeed = p.vx * fx + p.vy * fy;
     let lateralSpeed = p.vx * rx + p.vy * ry;
-    const traction = CONFIG.PLAYER.ICE_TRACTION;
+    const traction = surface.traction;
 
     // Turning: reduced authority when sliding sideways (icy understeer),
     // boosted tail rotation when initiating a handbrake drift (Space).
@@ -191,9 +196,10 @@ class Game {
       }
     }
 
-    // Apply icy forward drag and momentum-based lateral sliding
-    const forwardDrag = Math.pow(handbrake ? 0.978 : CONFIG.PLAYER.FORWARD_DRAG, dt * 60);
-    const targetLatGrip = handbrake ? CONFIG.PLAYER.DRIFT_LATERAL_GRIP : CONFIG.PLAYER.LATERAL_GRIP;
+    // Apply surface-dependent forward drag and momentum-based lateral sliding
+    const baseForwardDrag = handbrake ? Math.min(surface.forwardDrag, 0.978) : surface.forwardDrag;
+    const forwardDrag = Math.pow(baseForwardDrag, dt * 60);
+    const targetLatGrip = handbrake ? Math.max(surface.lateralGrip, CONFIG.PLAYER.DRIFT_LATERAL_GRIP) : surface.lateralGrip;
     const lateralGrip = Math.pow(targetLatGrip, dt * 60);
     forwardSpeed *= forwardDrag;
     lateralSpeed *= lateralGrip;
@@ -286,6 +292,19 @@ class Game {
     }
 
     this._updateHUD();
+  }
+
+  _getSurfaceAt(x, y) {
+    const { CENTER_X: cx, CENTER_Y: cy, HALF_STRAIGHT: hs } = CONFIG.TRACK;
+    // Left and right curved corners -> slippery ice
+    if (x > cx + hs || x < cx - hs) {
+      return CONFIG.SURFACES.SLIPPERY;
+    }
+    // Top straightaway -> rough ice
+    if (y < cy && x >= cx - hs + 20 && x <= cx + hs - 20) {
+      return CONFIG.SURFACES.ROUGH;
+    }
+    return CONFIG.SURFACES.NORMAL;
   }
 
   _constrainToTrack(p) {
