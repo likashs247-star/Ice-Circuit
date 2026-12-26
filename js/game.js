@@ -385,8 +385,16 @@ class Game {
   }
 
   _updateMovingObstacles(dt) {
+    const t = this.state.elapsedTime;
     for (const obs of this.state.movingObstacles) {
-      if (obs.axis === "y") {
+      if (obs.pattern === "orbit") {
+        const angle = obs.phase + t * obs.speed;
+        obs.x = obs.cx + Math.cos(angle) * obs.orbitR;
+        obs.y = obs.cy + Math.sin(angle) * obs.orbitR;
+      } else if (obs.pattern === "wave") {
+        obs.x = obs.baseX + Math.sin(t * obs.speed + obs.phase) * obs.ampX;
+        obs.y = obs.baseY + Math.cos(t * obs.speed * 1.4 + obs.phase) * obs.ampY;
+      } else if (obs.axis === "y") {
         obs.y += obs.speed * obs.dir * dt;
         if (obs.y >= obs.max) {
           obs.y = obs.max;
