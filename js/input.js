@@ -46,6 +46,29 @@ class InputHandler {
     window.addEventListener("keydown", this._onKeyDown);
     window.addEventListener("keyup", this._onKeyUp);
     window.addEventListener("blur", this._onBlur);
+    this._bindTouchControls();
+  }
+
+  _bindTouchControls() {
+    const buttons = document.querySelectorAll(".touch-btn[data-key]");
+    buttons.forEach((btn) => {
+      const code = btn.getAttribute("data-key");
+      const press = (e) => {
+        e.preventDefault();
+        this.keys.add(code);
+        btn.classList.add("active");
+      };
+      const release = (e) => {
+        e.preventDefault();
+        this.keys.delete(code);
+        btn.classList.remove("active");
+      };
+
+      btn.addEventListener("pointerdown", press);
+      btn.addEventListener("pointerup", release);
+      btn.addEventListener("pointercancel", release);
+      btn.addEventListener("pointerleave", release);
+    });
   }
 
   detach() {
