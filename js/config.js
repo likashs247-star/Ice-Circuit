@@ -64,6 +64,15 @@ const CONFIG = Object.freeze({
     }),
   }),
 
+  // Track obstacles (ice cones & frozen boulders) positioned with clear racing lines
+  OBSTACLES: Object.freeze([
+    { x: 350, y: 120, r: 14, type: "boulder" },
+    { x: 615, y: 146, r: 11, type: "cone" },
+    { x: 785, y: 270, r: 15, type: "boulder" },
+    { x: 175, y: 270, r: 12, type: "cone" },
+    { x: 640, y: 405, r: 11, type: "cone" },
+  ]),
+
   // Stadium (capsule) track centered in the 960x540 canvas
   TRACK: Object.freeze({
     CENTER_X: 480,

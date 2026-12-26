@@ -58,6 +58,7 @@ class Game {
         angle: 0,
         steerAngle: 0,
         isDrifting: false,
+        hitFlash: 0,
         radius: CONFIG.PLAYER.RADIUS,
       },
     };
@@ -262,9 +263,11 @@ class Game {
       }
     }
 
-    // Keep player inside the ice circuit corridor (between inner & outer barriers)
+    // Keep player sprite inside the ice circuit corridor and bounce off obstacles
     const prevX = p.x - p.vx * dt;
+    if (p.hitFlash > 0) p.hitFlash = Math.max(0, p.hitFlash - dt * 4);
     this._constrainToTrack(p);
+    this._resolveObstacleCollisions(p);
 
     // Track lap progression (top checkpoint -> bottom start/finish line)
     const { CENTER_X: cx, CENTER_Y: cy } = CONFIG.TRACK;
@@ -307,34 +310,96 @@ class Game {
     return CONFIG.SURFACES.NORMAL;
   }
 
+  /**
+   * Returns the four rotated corner points of the car sprite's bounding box.
+   */
+  _getCarCorners(p) {
+    const halfL = CONFIG.PLAYER.LENGTH / 2;
+    const halfW = CONFIG.PLAYER.WIDTH / 2;
+    const cos = Math.cos(p.angle);
+    const sin = Math.sin(p.angle);
+    return [
+      { x: p.x + cos * halfL - sin * halfW, y: p.y + sin * halfL + cos * halfW },
+      { x: p.x + cos * halfL + sin * halfW, y: p.y + sin * halfL - cos * halfW },
+      { x: p.x - cos * halfL - sin * halfW, y: p.y - sin * halfL + cos * halfW },
+      { x: p.x - cos * halfL + sin * halfW, y: p.y - sin * halfL - cos * halfW },
+    ];
+  }
+
+  _resolveObstacleCollisions(p) {
+    const halfL = CONFIG.PLAYER.LENGTH / 2;
+    const halfW = CONFIG.PLAYER.WIDTH / 2;
+    const cos = Math.cos(-p.angle);
+    const sin = Math.sin(-p.angle);
+
+    for (const obs of CONFIG.OBSTACLES) {
+      // Transform obstacle center into the car sprite's local coordinate space
+      const dx = obs.x - p.x;
+      const dy = obs.y - p.y;
+      const localX = dx * cos - dy * sin;
+      const localY = dx * sin + dy * cos;
+
+      // Closest point on the car's axis-aligned sprite box
+      const clampedX = Math.max(-halfL, Math.min(halfL, localX));
+      const clampedY = Math.max(-halfW, Math.min(halfW, localY));
+      const distX = localX - clampedX;
+      const distY = localY - clampedY;
+      const distSq = distX * distX + distY * distY;
+
+      if (distSq < obs.r * obs.r) {
+        const dist = Math.sqrt(distSq) || 0.0001;
+        const overlap = obs.r - dist;
+        // Normal from obstacle to car in local space, then rotated back to world space
+        const lnx = -distX / dist;
+        const lny = -distY / dist;
+        const wcos = Math.cos(p.angle);
+        const wsin = Math.sin(p.angle);
+        const nx = lnx * wcos - lny * wsin;
+        const ny = lnx * wsin + lny * wcos;
+
+        p.x += nx * overlap;
+        p.y += ny * overlap;
+
+        const vn = p.vx * nx + p.vy * ny;
+        if (vn < 0) {
+          p.vx -= 1.55 * vn * nx;
+          p.vy -= 1.55 * vn * ny;
+          p.hitFlash = 1;
+        }
+      }
+    }
+  }
+
   _constrainToTrack(p) {
     const { CENTER_X: cx, CENTER_Y: cy, HALF_STRAIGHT: hs, OUTER_RADIUS, INNER_RADIUS } = CONFIG.TRACK;
-    // Closest point on the stadium center spine
-    const spineX = Math.max(cx - hs, Math.min(cx + hs, p.x));
-    const dx = p.x - spineX;
-    const dy = p.y - cy;
-    const dist = Math.hypot(dx, dy) || 0.0001;
-    const nx = dx / dist;
-    const ny = dy / dist;
+    const corners = this._getCarCorners(p);
 
-    const minDist = INNER_RADIUS + p.radius;
-    const maxDist = OUTER_RADIUS - p.radius;
+    for (const c of corners) {
+      const spineX = Math.max(cx - hs, Math.min(cx + hs, c.x));
+      const dx = c.x - spineX;
+      const dy = c.y - cy;
+      const dist = Math.hypot(dx, dy) || 0.0001;
+      const nx = dx / dist;
+      const ny = dy / dist;
 
-    if (dist > maxDist) {
-      p.x = spineX + nx * maxDist;
-      p.y = cy + ny * maxDist;
-      const vn = p.vx * nx + p.vy * ny;
-      if (vn > 0) {
-        p.vx -= 1.45 * vn * nx;
-        p.vy -= 1.45 * vn * ny;
-      }
-    } else if (dist < minDist) {
-      p.x = spineX + nx * minDist;
-      p.y = cy + ny * minDist;
-      const vn = p.vx * nx + p.vy * ny;
-      if (vn < 0) {
-        p.vx -= 1.45 * vn * nx;
-        p.vy -= 1.45 * vn * ny;
+      if (dist > OUTER_RADIUS) {
+        const push = dist - OUTER_RADIUS;
+        p.x -= nx * push;
+        p.y -= ny * push;
+        const vn = p.vx * nx + p.vy * ny;
+        if (vn > 0) {
+          p.vx -= 1.4 * vn * nx;
+          p.vy -= 1.4 * vn * ny;
+        }
+      } else if (dist < INNER_RADIUS) {
+        const push = INNER_RADIUS - dist;
+        p.x += nx * push;
+        p.y += ny * push;
+        const vn = p.vx * nx + p.vy * ny;
+        if (vn < 0) {
+          p.vx -= 1.4 * vn * nx;
+          p.vy -= 1.4 * vn * ny;
+        }
       }
     }
   }

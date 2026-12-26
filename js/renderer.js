@@ -96,6 +96,7 @@ class Renderer {
     this.drawSkidMarks(ctx, state.skidMarks || []);
     this.drawInnerIsland(ctx);
     this.drawTrees(ctx);
+    this.drawObstacles(ctx);
     this.drawSprayParticles(ctx, state.sprayParticles || []);
     this.drawPlayer(ctx, state.player);
     this.drawSnowfall(ctx, state.elapsedTime || 0);
@@ -333,6 +334,67 @@ class Renderer {
       ctx.beginPath();
       ctx.arc(-2, -2, 6, 0, Math.PI * 2);
       ctx.fill();
+
+      ctx.restore();
+    }
+  }
+
+  drawObstacles(ctx) {
+    for (const obs of CONFIG.OBSTACLES) {
+      ctx.save();
+      ctx.translate(obs.x, obs.y);
+
+      // Shadow
+      ctx.fillStyle = "rgba(10, 42, 66, 0.25)";
+      ctx.beginPath();
+      ctx.ellipse(2, 4, obs.r, obs.r * 0.72, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      if (obs.type === "cone") {
+        // Racing safety cone
+        ctx.fillStyle = "#ff6b35";
+        ctx.strokeStyle = "#0d3552";
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.arc(0, 0, obs.r, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = "#f2f9fd";
+        ctx.beginPath();
+        ctx.arc(0, 0, obs.r * 0.55, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = "#ff6b35";
+        ctx.beginPath();
+        ctx.arc(0, 0, obs.r * 0.26, 0, Math.PI * 2);
+        ctx.fill();
+      } else {
+        // Frosted ice boulder
+        ctx.fillStyle = "#5c8aa8";
+        ctx.strokeStyle = "#0d3552";
+        ctx.lineWidth = 1.8;
+        ctx.beginPath();
+        ctx.moveTo(obs.r, -2);
+        ctx.lineTo(obs.r * 0.5, obs.r * 0.85);
+        ctx.lineTo(-obs.r * 0.6, obs.r * 0.78);
+        ctx.lineTo(-obs.r, 0);
+        ctx.lineTo(-obs.r * 0.55, -obs.r * 0.82);
+        ctx.lineTo(obs.r * 0.55, -obs.r * 0.78);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        // Highlight facet
+        ctx.fillStyle = "rgba(220, 244, 255, 0.55)";
+        ctx.beginPath();
+        ctx.moveTo(-obs.r * 0.4, -obs.r * 0.55);
+        ctx.lineTo(obs.r * 0.35, -obs.r * 0.52);
+        ctx.lineTo(obs.r * 0.1, 0);
+        ctx.lineTo(-obs.r * 0.55, -obs.r * 0.1);
+        ctx.closePath();
+        ctx.fill();
+      }
 
       ctx.restore();
     }
