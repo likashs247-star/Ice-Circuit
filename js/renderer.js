@@ -95,6 +95,7 @@ class Renderer {
     this.drawSkidMarks(ctx, state.skidMarks || []);
     this.drawInnerIsland(ctx);
     this.drawTrees(ctx);
+    this.drawSprayParticles(ctx, state.sprayParticles || []);
     this.drawPlayer(ctx, state.player);
     this.drawSnowfall(ctx, state.elapsedTime || 0);
   }
@@ -285,6 +286,16 @@ class Renderer {
       ctx.fill();
 
       ctx.restore();
+    }
+  }
+
+  drawSprayParticles(ctx, particles) {
+    if (!particles.length) return;
+    for (const sp of particles) {
+      ctx.fillStyle = `rgba(240, 250, 255, ${(sp.life * 0.7).toFixed(2)})`;
+      ctx.beginPath();
+      ctx.arc(sp.x, sp.y, sp.r * sp.life, 0, Math.PI * 2);
+      ctx.fill();
     }
   }
 

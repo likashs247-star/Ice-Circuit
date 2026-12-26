@@ -57,7 +57,9 @@ const CONFIG = Object.freeze({
     TURN_RATE: 3.1, // radians per second
     FORWARD_DRAG: 0.985,
     LATERAL_GRIP: 0.935, // Lower = slipperier lateral drift on ice
+    DRIFT_LATERAL_GRIP: 0.97, // Momentum slide when holding Space (handbrake drift)
+    DRIFT_TURN_BOOST: 1.28, // Faster tail rotation during handbrake drift
     ICE_TRACTION: 0.72, // Grip multiplier affecting accel, braking & turning
-    SLIP_MARK_THRESHOLD: 55, // Lateral speed that leaves skid marks on ice
+    SLIP_MARK_THRESHOLD: 50, // Lateral speed that leaves skid marks & ice spray
   }),
 });

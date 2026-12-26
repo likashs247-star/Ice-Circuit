@@ -80,4 +80,8 @@ class InputHandler {
 
     return { x, y };
   }
+
+  isDrifting() {
+    return this.keys.has("Space");
+  }
 }

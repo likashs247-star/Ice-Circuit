@@ -48,6 +48,7 @@ class Game {
       checkpointPassed: false,
       elapsedTime: 0,
       skidMarks: [],
+      sprayParticles: [],
       player: {
         x: CENTER_X - 28,
         y: startY,
@@ -55,6 +56,7 @@ class Game {
         vy: 0,
         angle: 0,
         steerAngle: 0,
+        isDrifting: false,
         radius: CONFIG.PLAYER.RADIUS,
       },
     };
@@ -159,16 +161,20 @@ class Game {
     let lateralSpeed = p.vx * rx + p.vy * ry;
     const traction = CONFIG.PLAYER.ICE_TRACTION;
 
-    // Turning: reduced authority when sliding sideways (icy understeer)
+    // Turning: reduced authority when sliding sideways (icy understeer),
+    // boosted tail rotation when initiating a handbrake drift (Space).
+    const handbrake = this.input.isDrifting();
     const speedFactor = Math.min(1, Math.abs(forwardSpeed) / 90);
     const slipRatio = Math.min(1, Math.abs(lateralSpeed) / 180);
     const gripTurnFactor = traction + (1 - traction) * (1 - slipRatio * 0.65);
+    const driftTurnBoost = handbrake ? CONFIG.PLAYER.DRIFT_TURN_BOOST : 1;
     const steerDir = forwardSpeed >= -5 ? 1 : -1;
     p.angle +=
       steerInput *
       CONFIG.PLAYER.TURN_RATE *
       (0.25 + 0.75 * speedFactor) *
       gripTurnFactor *
+      driftTurnBoost *
       steerDir *
       dt;
 
@@ -185,9 +191,10 @@ class Game {
       }
     }
 
-    // Apply icy forward drag and low lateral grip for drifting
-    const forwardDrag = Math.pow(CONFIG.PLAYER.FORWARD_DRAG, dt * 60);
-    const lateralGrip = Math.pow(CONFIG.PLAYER.LATERAL_GRIP, dt * 60);
+    // Apply icy forward drag and momentum-based lateral sliding
+    const forwardDrag = Math.pow(handbrake ? 0.978 : CONFIG.PLAYER.FORWARD_DRAG, dt * 60);
+    const targetLatGrip = handbrake ? CONFIG.PLAYER.DRIFT_LATERAL_GRIP : CONFIG.PLAYER.LATERAL_GRIP;
+    const lateralGrip = Math.pow(targetLatGrip, dt * 60);
     forwardSpeed *= forwardDrag;
     lateralSpeed *= lateralGrip;
 
@@ -206,27 +213,46 @@ class Game {
     p.x += p.vx * dt;
     p.y += p.vy * dt;
 
-    // Leave subtle ice skid marks when drifting sideways
-    if (Math.abs(lateralSpeed) > CONFIG.PLAYER.SLIP_MARK_THRESHOLD) {
+    // Track drifting state and emit skid marks + ice spray
+    p.isDrifting = Math.abs(lateralSpeed) > CONFIG.PLAYER.SLIP_MARK_THRESHOLD;
+    if (p.isDrifting) {
       const rearOffset = -CONFIG.PLAYER.LENGTH * 0.35;
       const trackHalfW = CONFIG.PLAYER.WIDTH * 0.42;
       for (const side of [-1, 1]) {
-        this.state.skidMarks.push({
-          x: p.x + nfx * rearOffset + nrx * (side * trackHalfW),
-          y: p.y + nfy * rearOffset + nry * (side * trackHalfW),
+        const wx = p.x + nfx * rearOffset + nrx * (side * trackHalfW);
+        const wy = p.y + nfy * rearOffset + nry * (side * trackHalfW);
+        this.state.skidMarks.push({ x: wx, y: wy, life: 1 });
+        this.state.sprayParticles.push({
+          x: wx,
+          y: wy,
+          vx: -p.vx * 0.25 + (Math.random() - 0.5) * 40,
+          vy: -p.vy * 0.25 + (Math.random() - 0.5) * 40,
+          r: 2 + Math.random() * 2.5,
           life: 1,
         });
       }
       if (this.state.skidMarks.length > 160) {
         this.state.skidMarks.splice(0, this.state.skidMarks.length - 160);
       }
+      if (this.state.sprayParticles.length > 90) {
+        this.state.sprayParticles.splice(0, this.state.sprayParticles.length - 90);
+      }
     }
 
-    // Fade existing skid marks
+    // Fade existing skid marks and spray particles
     for (let i = this.state.skidMarks.length - 1; i >= 0; i--) {
       this.state.skidMarks[i].life -= dt * 0.55;
       if (this.state.skidMarks[i].life <= 0) {
         this.state.skidMarks.splice(i, 1);
+      }
+    }
+    for (let i = this.state.sprayParticles.length - 1; i >= 0; i--) {
+      const sp = this.state.sprayParticles[i];
+      sp.x += sp.vx * dt;
+      sp.y += sp.vy * dt;
+      sp.life -= dt * 2.4;
+      if (sp.life <= 0) {
+        this.state.sprayParticles.splice(i, 1);
       }
     }
 
