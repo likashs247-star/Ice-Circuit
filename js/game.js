@@ -53,6 +53,7 @@ class Game {
       nextCheckpoint: 0,
       progress: 0,
       elapsedTime: 0,
+      cleanDriveTimer: 0,
       currentSurface: CONFIG.SURFACES.NORMAL,
       skidMarks: [],
       sprayParticles: [],
@@ -294,6 +295,18 @@ class Game {
     this._constrainToTrack(p);
     this._resolveObstacleCollisions(p);
 
+    // Award bonus points for maintaining controlled driving (steady speed, no collisions)
+    const speed = Math.hypot(p.vx, p.vy);
+    if (speed > 90 && p.hitFlash === 0) {
+      this.state.cleanDriveTimer += dt;
+      if (this.state.cleanDriveTimer >= 1.0) {
+        this.state.cleanDriveTimer -= 1.0;
+        this.state.score += 10;
+      }
+    } else {
+      this.state.cleanDriveTimer = 0;
+    }
+
     // Track ordered checkpoints, completed laps, and overall progress
     this._updateCheckpointsAndLaps(p, prevX);
 
@@ -481,6 +494,7 @@ class Game {
         if (vn > 0) {
           p.vx -= 1.4 * vn * nx;
           p.vy -= 1.4 * vn * ny;
+          p.hitFlash = 1;
         }
       } else if (dist < INNER_RADIUS) {
         const push = INNER_RADIUS - dist;
@@ -490,6 +504,7 @@ class Game {
         if (vn < 0) {
           p.vx -= 1.4 * vn * nx;
           p.vy -= 1.4 * vn * ny;
+          p.hitFlash = 1;
         }
       }
     }
