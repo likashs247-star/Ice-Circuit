@@ -278,38 +278,74 @@ class Renderer {
   }
 
   drawPlayer(ctx, player) {
+    const len = CONFIG.PLAYER.LENGTH;
+    const wid = CONFIG.PLAYER.WIDTH;
+    const halfL = len / 2;
+    const halfW = wid / 2;
+
     ctx.save();
     ctx.translate(player.x, player.y);
 
-    // Ground shadow
+    // Ground drop shadow
+    ctx.save();
+    ctx.translate(2, 4);
+    ctx.rotate(player.angle);
     ctx.fillStyle = CONFIG.COLORS.SHADOW;
     ctx.beginPath();
-    ctx.ellipse(0, 5, player.radius, player.radius * 0.65, 0, 0, Math.PI * 2);
+    ctx.roundRect(-halfL, -halfW, len, wid, 6);
     ctx.fill();
+    ctx.restore();
 
     ctx.rotate(player.angle);
 
-    // Craft body
-    ctx.fillStyle = CONFIG.COLORS.PLAYER;
+    // Rear wheels
+    ctx.fillStyle = "#162430";
+    ctx.fillRect(-halfL + 3, -halfW - 2.5, 9, 4.5);
+    ctx.fillRect(-halfL + 3, halfW - 2, 9, 4.5);
+
+    // Front wheels (rotate slightly with steering input)
+    for (const wy of [-halfW - 0.5, halfW + 0.5]) {
+      ctx.save();
+      ctx.translate(halfL - 9, wy);
+      ctx.rotate(player.steerAngle || 0);
+      ctx.fillStyle = "#162430";
+      ctx.fillRect(-4.5, -2.2, 9, 4.4);
+      ctx.restore();
+    }
+
+    // Main car chassis
+    ctx.fillStyle = CONFIG.COLORS.PLAYER_ACCENT;
     ctx.strokeStyle = CONFIG.COLORS.BARRIER_OUTER;
-    ctx.lineWidth = 2;
+    ctx.lineWidth = 1.6;
     ctx.beginPath();
-    ctx.moveTo(player.radius + 4, 0);
-    ctx.lineTo(-player.radius, -player.radius * 0.78);
-    ctx.lineTo(-player.radius * 0.55, 0);
-    ctx.lineTo(-player.radius, player.radius * 0.78);
-    ctx.closePath();
+    ctx.roundRect(-halfL, -halfW + 1, len, wid - 2, [4, 9, 9, 4]);
     ctx.fill();
     ctx.stroke();
 
-    // Accent stripe
-    ctx.fillStyle = CONFIG.COLORS.PLAYER_ACCENT;
+    // Center racing stripe
+    ctx.fillStyle = CONFIG.COLORS.PLAYER;
+    ctx.fillRect(-halfL + 2, -2.5, len - 5, 5);
+
+    // Cockpit windshield / canopy
+    ctx.fillStyle = "#153a54";
     ctx.beginPath();
-    ctx.moveTo(player.radius - 2, 0);
-    ctx.lineTo(-player.radius * 0.3, -player.radius * 0.32);
-    ctx.lineTo(-player.radius * 0.3, player.radius * 0.32);
-    ctx.closePath();
+    ctx.roundRect(-6, -halfW + 4.5, 13, wid - 9, 4);
     ctx.fill();
+
+    // Windshield highlight
+    ctx.fillStyle = "rgba(195, 240, 255, 0.55)";
+    ctx.beginPath();
+    ctx.roundRect(1, -halfW + 5.5, 4, wid - 11, 2);
+    ctx.fill();
+
+    // Rear spoiler
+    ctx.fillStyle = CONFIG.COLORS.BARRIER_OUTER;
+    ctx.fillRect(-halfL + 1, -halfW + 0.5, 4, wid - 1);
+
+    // Headlights
+    ctx.fillStyle = "#fff8c7";
+    ctx.fillRect(halfL - 3, -halfW + 3.5, 2.5, 3.2);
+    ctx.fillRect(halfL - 3, halfW - 6.7, 2.5, 3.2);
 
     ctx.restore();
   }

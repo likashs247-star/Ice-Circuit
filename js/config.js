@@ -44,9 +44,15 @@ const CONFIG = Object.freeze({
   }),
 
   PLAYER: Object.freeze({
-    RADIUS: 13,
-    ACCEL: 520,
-    MAX_SPEED: 360,
-    ICE_DRAG: 0.985, // Low friction for icy drift feel
+    RADIUS: 14,
+    LENGTH: 34,
+    WIDTH: 18,
+    ACCEL: 460,
+    REVERSE_ACCEL: 240,
+    MAX_SPEED: 380,
+    MAX_REVERSE: 150,
+    TURN_RATE: 3.1, // radians per second
+    FORWARD_DRAG: 0.985,
+    LATERAL_GRIP: 0.92, // Low grip = icy drift slide
   }),
 });

@@ -47,6 +47,7 @@ class Game {
         vx: 0,
         vy: 0,
         angle: 0,
+        steerAngle: 0,
         radius: CONFIG.PLAYER.RADIUS,
       },
     };
@@ -115,32 +116,55 @@ class Game {
 
     const p = this.state.player;
     const move = this.input.getMovementVector();
+    const steerInput = move.x; // -1 left, +1 right
+    const throttleInput = -move.y; // +1 forward (W/Up), -1 reverse/brake (S/Down)
 
-    // Apply acceleration
-    p.vx += move.x * CONFIG.PLAYER.ACCEL * dt;
-    p.vy += move.y * CONFIG.PLAYER.ACCEL * dt;
+    // Smooth visual front-wheel steering angle
+    const targetSteer = steerInput * 0.42;
+    p.steerAngle += (targetSteer - p.steerAngle) * Math.min(1, dt * 12);
 
-    // Apply icy low-friction drag
-    const dragFactor = Math.pow(CONFIG.PLAYER.ICE_DRAG, dt * 60);
-    p.vx *= dragFactor;
-    p.vy *= dragFactor;
+    // Heading unit vector and right-hand normal
+    const fx = Math.cos(p.angle);
+    const fy = Math.sin(p.angle);
+    const rx = -fy;
+    const ry = fx;
 
-    // Clamp max speed
-    const speed = Math.hypot(p.vx, p.vy);
-    if (speed > CONFIG.PLAYER.MAX_SPEED) {
-      const scale = CONFIG.PLAYER.MAX_SPEED / speed;
-      p.vx *= scale;
-      p.vy *= scale;
+    // Decompose current velocity into forward and lateral (drift) components
+    let forwardSpeed = p.vx * fx + p.vy * fy;
+    let lateralSpeed = p.vx * rx + p.vy * ry;
+
+    // Steering rotates the car (more responsive when moving, reverses when backing up)
+    const speedFactor = Math.min(1, Math.abs(forwardSpeed) / 90);
+    const steerDir = forwardSpeed >= -5 ? 1 : -1;
+    p.angle += steerInput * CONFIG.PLAYER.TURN_RATE * (0.25 + 0.75 * speedFactor) * steerDir * dt;
+
+    // Apply throttle / braking
+    if (throttleInput > 0) {
+      forwardSpeed += CONFIG.PLAYER.ACCEL * throttleInput * dt;
+    } else if (throttleInput < 0) {
+      forwardSpeed += CONFIG.PLAYER.REVERSE_ACCEL * throttleInput * dt;
     }
+
+    // Apply icy forward drag and low lateral grip for drifting
+    const forwardDrag = Math.pow(CONFIG.PLAYER.FORWARD_DRAG, dt * 60);
+    const lateralGrip = Math.pow(CONFIG.PLAYER.LATERAL_GRIP, dt * 60);
+    forwardSpeed *= forwardDrag;
+    lateralSpeed *= lateralGrip;
+
+    // Clamp forward / reverse speeds
+    forwardSpeed = Math.max(-CONFIG.PLAYER.MAX_REVERSE, Math.min(CONFIG.PLAYER.MAX_SPEED, forwardSpeed));
+
+    // Recombine velocity using the updated heading
+    const nfx = Math.cos(p.angle);
+    const nfy = Math.sin(p.angle);
+    const nrx = -nfy;
+    const nry = nfx;
+    p.vx = nfx * forwardSpeed + nrx * lateralSpeed;
+    p.vy = nfy * forwardSpeed + nry * lateralSpeed;
 
     // Integrate position
     p.x += p.vx * dt;
     p.y += p.vy * dt;
-
-    // Rotate craft smoothly toward movement direction
-    if (speed > 8) {
-      p.angle = Math.atan2(p.vy, p.vx);
-    }
 
     // Keep player inside the ice circuit corridor (between inner & outer barriers)
     this._constrainToTrack(p);
