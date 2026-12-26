@@ -98,6 +98,7 @@ class Renderer {
     this.drawInnerIsland(ctx);
     this.drawTrees(ctx);
     this.drawObstacles(ctx);
+    this.drawMovingObstacles(ctx, state.movingObstacles || []);
     this.drawSprayParticles(ctx, state.sprayParticles || []);
     this.drawPlayer(ctx, state.player);
     this.drawSnowfall(ctx, state.elapsedTime || 0);
@@ -438,6 +439,51 @@ class Renderer {
         ctx.closePath();
         ctx.fill();
       }
+
+      ctx.restore();
+    }
+  }
+
+  drawMovingObstacles(ctx, obstacles) {
+    for (const obs of obstacles) {
+      // Subtle dashed rail showing patrol path
+      ctx.save();
+      ctx.strokeStyle = "rgba(255, 107, 53, 0.35)";
+      ctx.lineWidth = 3;
+      ctx.setLineDash([6, 6]);
+      ctx.beginPath();
+      if (obs.axis === "y") {
+        ctx.moveTo(obs.x, obs.min);
+        ctx.lineTo(obs.x, obs.max);
+      } else {
+        ctx.moveTo(obs.min, obs.y);
+        ctx.lineTo(obs.max, obs.y);
+      }
+      ctx.stroke();
+      ctx.restore();
+
+      // Moving hazard drone / ice sweeper
+      ctx.save();
+      ctx.translate(obs.x, obs.y);
+
+      ctx.fillStyle = "rgba(10, 42, 66, 0.28)";
+      ctx.beginPath();
+      ctx.ellipse(2, 4, obs.r, obs.r * 0.72, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = "#e63946";
+      ctx.strokeStyle = "#0d3552";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(0, 0, obs.r, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      // Warning ring
+      ctx.fillStyle = "#ffd166";
+      ctx.beginPath();
+      ctx.arc(0, 0, obs.r * 0.45, 0, Math.PI * 2);
+      ctx.fill();
 
       ctx.restore();
     }

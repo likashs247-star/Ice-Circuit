@@ -80,6 +80,11 @@ const CONFIG = Object.freeze({
     { x: 640, y: 405, r: 11, type: "cone" },
   ],
 
+  // Moving obstacles that patrol across designated track sections
+  MOVING_OBSTACLES: [
+    { x: 480, y: 120, r: 13, axis: "y", min: 70, max: 170, speed: 68, dir: 1 },
+  ],
+
   // Single-screen stadium circuit (updated via applyTrackPreset)
   TRACK: {
     CENTER_X: 480,
@@ -108,6 +113,9 @@ const CONFIG = Object.freeze({
         { x: 175, y: 270, r: 12, type: "cone" },
         { x: 640, y: 405, r: 11, type: "cone" },
       ],
+      MOVING_OBSTACLES: [
+        { x: 480, y: 120, r: 13, axis: "y", min: 70, max: 170, speed: 68, dir: 1 },
+      ],
     }),
     challenge: Object.freeze({
       name: "Challenge Circuit",
@@ -126,6 +134,10 @@ const CONFIG = Object.freeze({
         { x: 108, y: 270, r: 14, type: "boulder" },
         { x: 365, y: 416, r: 11, type: "cone" },
         { x: 660, y: 400, r: 12, type: "cone" },
+      ],
+      MOVING_OBSTACLES: [
+        { x: 480, y: 120, r: 13, axis: "y", min: 100, max: 158, speed: 92, dir: 1 },
+        { x: 560, y: 400, r: 12, axis: "y", min: 382, max: 440, speed: 84, dir: -1 },
       ],
     }),
   }),

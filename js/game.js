@@ -56,6 +56,7 @@ class Game {
       currentSurface: CONFIG.SURFACES.NORMAL,
       skidMarks: [],
       sprayParticles: [],
+      movingObstacles: (CONFIG.MOVING_OBSTACLES || []).map((o) => ({ ...o })),
       player: {
         x: CENTER_X - 28,
         y: startY,
@@ -120,6 +121,7 @@ class Game {
     CONFIG.TRACK.INNER_RADIUS = preset.INNER_RADIUS;
     CONFIG.CHECKPOINTS = preset.CHECKPOINTS;
     CONFIG.OBSTACLES = preset.OBSTACLES;
+    CONFIG.MOVING_OBSTACLES = preset.MOVING_OBSTACLES || [];
   }
 
   restart() {
@@ -283,6 +285,9 @@ class Game {
       }
     }
 
+    // Update moving obstacles before collision resolution
+    this._updateMovingObstacles(dt);
+
     // Keep player sprite inside the ice circuit corridor and bounce off obstacles
     const prevX = p.x - p.vx * dt;
     if (p.hitFlash > 0) p.hitFlash = Math.max(0, p.hitFlash - dt * 4);
@@ -366,13 +371,38 @@ class Game {
     ];
   }
 
+  _updateMovingObstacles(dt) {
+    for (const obs of this.state.movingObstacles) {
+      if (obs.axis === "y") {
+        obs.y += obs.speed * obs.dir * dt;
+        if (obs.y >= obs.max) {
+          obs.y = obs.max;
+          obs.dir = -1;
+        } else if (obs.y <= obs.min) {
+          obs.y = obs.min;
+          obs.dir = 1;
+        }
+      } else {
+        obs.x += obs.speed * obs.dir * dt;
+        if (obs.x >= obs.max) {
+          obs.x = obs.max;
+          obs.dir = -1;
+        } else if (obs.x <= obs.min) {
+          obs.x = obs.min;
+          obs.dir = 1;
+        }
+      }
+    }
+  }
+
   _resolveObstacleCollisions(p) {
     const halfL = CONFIG.PLAYER.LENGTH / 2;
     const halfW = CONFIG.PLAYER.WIDTH / 2;
     const cos = Math.cos(-p.angle);
     const sin = Math.sin(-p.angle);
+    const allObstacles = CONFIG.OBSTACLES.concat(this.state.movingObstacles || []);
 
-    for (const obs of CONFIG.OBSTACLES) {
+    for (const obs of allObstacles) {
       // Transform obstacle center into the car sprite's local coordinate space
       const dx = obs.x - p.x;
       const dy = obs.y - p.y;
