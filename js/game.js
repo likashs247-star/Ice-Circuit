@@ -343,6 +343,19 @@ class Game {
   }
 
   _getSurfaceAt(x, y) {
+    // Check black-ice patches first for sudden traction drops
+    for (const patch of CONFIG.BLACK_ICE_PATCHES) {
+      const dx = x - patch.x;
+      const dy = y - patch.y;
+      const cos = Math.cos(-patch.angle);
+      const sin = Math.sin(-patch.angle);
+      const lx = dx * cos - dy * sin;
+      const ly = dx * sin + dy * cos;
+      if ((lx * lx) / (patch.rx * patch.rx) + (ly * ly) / (patch.ry * patch.ry) <= 1) {
+        return CONFIG.SURFACES.BLACK_ICE;
+      }
+    }
+
     const { CENTER_X: cx, CENTER_Y: cy, HALF_STRAIGHT: hs } = CONFIG.TRACK;
     // Left and right curved corners -> slippery ice
     if (x > cx + hs || x < cx - hs) {

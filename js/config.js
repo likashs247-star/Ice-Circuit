@@ -47,11 +47,20 @@ const CONFIG = Object.freeze({
     SLIPPERY: Object.freeze({
       id: "slippery",
       label: "SLIPPERY ICE",
-      traction: 0.48,
-      lateralGrip: 0.975,
-      forwardDrag: 0.992,
+      traction: 0.45,
+      lateralGrip: 0.978,
+      forwardDrag: 0.993,
       color: "rgba(190, 244, 255, 0.58)",
       stroke: "rgba(255, 255, 255, 0.65)",
+    }),
+    BLACK_ICE: Object.freeze({
+      id: "black_ice",
+      label: "BLACK ICE!",
+      traction: 0.3,
+      lateralGrip: 0.988,
+      forwardDrag: 0.996,
+      color: "rgba(24, 62, 92, 0.52)",
+      stroke: "rgba(140, 232, 255, 0.78)",
     }),
     ROUGH: Object.freeze({
       id: "rough",
@@ -70,6 +79,15 @@ const CONFIG = Object.freeze({
     { id: 2, x: 480, y: 118, w: 24, h: 140, label: "CP 2" },
     { id: 3, x: 200, y: 270, w: 120, h: 24, label: "CP 3" },
   ],
+
+  // Frequent slippery black-ice patches causing sudden traction drops
+  BLACK_ICE_PATCHES: Object.freeze([
+    { x: 600, y: 418, rx: 46, ry: 24, angle: -0.08 },
+    { x: 755, y: 175, rx: 40, ry: 26, angle: 0.65 },
+    { x: 420, y: 118, rx: 48, ry: 22, angle: 0.05 },
+    { x: 205, y: 360, rx: 42, ry: 26, angle: 0.6 },
+    { x: 350, y: 410, rx: 44, ry: 22, angle: -0.05 },
+  ]),
 
   // Track obstacles (ice cones & frozen boulders) positioned with clear racing lines
   OBSTACLES: [

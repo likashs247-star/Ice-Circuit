@@ -233,6 +233,30 @@ class Renderer {
     ctx.beginPath();
     ctx.arc(cx - hs, cy, midRadius + 16, Math.PI * 0.65, Math.PI * 1.35);
     ctx.stroke();
+    ctx.setLineDash([]);
+
+    // Black-ice patches causing sudden traction drops
+    for (const patch of CONFIG.BLACK_ICE_PATCHES) {
+      ctx.save();
+      ctx.translate(patch.x, patch.y);
+      ctx.rotate(patch.angle);
+      ctx.fillStyle = CONFIG.SURFACES.BLACK_ICE.color;
+      ctx.strokeStyle = CONFIG.SURFACES.BLACK_ICE.stroke;
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.ellipse(0, 0, patch.rx, patch.ry, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      // Mirror glint inside black ice
+      ctx.strokeStyle = "rgba(255, 255, 255, 0.5)";
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.moveTo(-patch.rx * 0.45, -patch.ry * 0.25);
+      ctx.lineTo(patch.rx * 0.15, -patch.ry * 0.45);
+      ctx.stroke();
+      ctx.restore();
+    }
 
     ctx.restore();
   }

@@ -98,6 +98,10 @@ body {
   color: #ffd166;
 }
 
+.surface-black_ice {
+  color: #ff6b6b;
+}
+
 .icon-btn {
   margin-left: auto;
   pointer-events: auto;
