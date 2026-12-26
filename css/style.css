@@ -102,6 +102,16 @@ body {
   color: #ff6b6b;
 }
 
+.time-warning {
+  color: #ff6b6b;
+  animation: pulse-warn 0.6s ease-in-out infinite alternate;
+}
+
+@keyframes pulse-warn {
+  from { opacity: 1; }
+  to { opacity: 0.55; }
+}
+
 .icon-btn {
   margin-left: auto;
   pointer-events: auto;

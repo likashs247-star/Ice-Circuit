@@ -492,7 +492,16 @@ class Game {
     this.ui.lap.textContent = this.state.isPractice
       ? `FREE (${this.state.lap})`
       : `${this.state.lap} / ${CONFIG.TOTAL_LAPS}`;
-    this.ui.time.textContent = this._formatTime(this.state.elapsedTime);
+
+    if (this.state.isPractice) {
+      this.ui.time.textContent = this._formatTime(this.state.elapsedTime);
+      this.ui.time.classList.remove("time-warning");
+    } else {
+      const remaining = Math.max(0, CONFIG.TIME_LIMIT - this.state.elapsedTime);
+      this.ui.time.textContent = this._formatTime(remaining);
+      this.ui.time.classList.toggle("time-warning", remaining <= 10);
+    }
+
     const surface = this.state.currentSurface || CONFIG.SURFACES.NORMAL;
     this.ui.surface.textContent = surface.label;
     this.ui.surface.className = `hud-value surface-${surface.id}`;
