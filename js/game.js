@@ -14,6 +14,8 @@ class Game {
       time: document.getElementById("hud-time"),
       menuOverlay: document.getElementById("overlay-menu"),
       pauseOverlay: document.getElementById("overlay-pause"),
+      completeOverlay: document.getElementById("overlay-complete"),
+      completeSummary: document.getElementById("complete-summary"),
       gameoverOverlay: document.getElementById("overlay-gameover"),
       gameoverTitle: document.getElementById("gameover-title"),
       gameoverSummary: document.getElementById("gameover-summary"),
@@ -21,7 +23,10 @@ class Game {
       btnPause: document.getElementById("btn-pause"),
       btnResume: document.getElementById("btn-resume"),
       btnRestartPause: document.getElementById("btn-restart-pause"),
+      btnNext: document.getElementById("btn-next"),
+      btnMenuComplete: document.getElementById("btn-menu-complete"),
       btnRestart: document.getElementById("btn-restart"),
+      btnMenuGameover: document.getElementById("btn-menu-gameover"),
     };
 
     this.state = this.createInitialState();
@@ -40,6 +45,7 @@ class Game {
       mode: CONFIG.STATES.MENU,
       score: 0,
       lap: 1,
+      checkpointPassed: false,
       elapsedTime: 0,
       player: {
         x: CENTER_X - 28,
@@ -58,7 +64,7 @@ class Game {
     this.input.on("pause", () => this.togglePause());
     this.input.on("restart", () => {
       if (this.state.mode !== CONFIG.STATES.MENU) {
-        this.start();
+        this.restart();
       }
     });
 
@@ -67,8 +73,11 @@ class Game {
     this.ui.btnStart.addEventListener("click", () => this.start());
     this.ui.btnPause.addEventListener("click", () => this.togglePause());
     this.ui.btnResume.addEventListener("click", () => this.togglePause());
-    this.ui.btnRestartPause.addEventListener("click", () => this.start());
-    this.ui.btnRestart.addEventListener("click", () => this.start());
+    this.ui.btnRestartPause.addEventListener("click", () => this.restart());
+    this.ui.btnNext.addEventListener("click", () => this.restart());
+    this.ui.btnMenuComplete.addEventListener("click", () => this.goToMenu());
+    this.ui.btnRestart.addEventListener("click", () => this.restart());
+    this.ui.btnMenuGameover.addEventListener("click", () => this.goToMenu());
   }
 
   init() {
@@ -77,10 +86,19 @@ class Game {
     this.rafId = requestAnimationFrame((ts) => this.loop(ts));
   }
 
+  goToMenu() {
+    this.state = this.createInitialState();
+    this._syncUI();
+  }
+
   start() {
     this.state = this.createInitialState();
     this.state.mode = CONFIG.STATES.PLAYING;
     this._syncUI();
+  }
+
+  restart() {
+    this.start();
   }
 
   togglePause() {
@@ -92,10 +110,16 @@ class Game {
     this._syncUI();
   }
 
-  endGame(title = "FINISH!") {
+  completeLevel() {
+    this.state.mode = CONFIG.STATES.LEVEL_COMPLETE;
+    this.ui.completeSummary.textContent = `Score: ${this.state.score} · Time: ${this._formatTime(this.state.elapsedTime)}`;
+    this._syncUI();
+  }
+
+  endGame(title = "GAME OVER") {
     this.state.mode = CONFIG.STATES.GAMEOVER;
     this.ui.gameoverTitle.textContent = title;
-    this.ui.gameoverSummary.textContent = `Score: ${this.state.score} · Time: ${this._formatTime(this.state.elapsedTime)}`;
+    this.ui.gameoverSummary.textContent = `Lap: ${this.state.lap} / ${CONFIG.TOTAL_LAPS} · Score: ${this.state.score}`;
     this._syncUI();
   }
 
@@ -167,7 +191,33 @@ class Game {
     p.y += p.vy * dt;
 
     // Keep player inside the ice circuit corridor (between inner & outer barriers)
+    const prevX = p.x - p.vx * dt;
     this._constrainToTrack(p);
+
+    // Track lap progression (top checkpoint -> bottom start/finish line)
+    const { CENTER_X: cx, CENTER_Y: cy } = CONFIG.TRACK;
+    if (p.y < cy - 20 && Math.abs(p.x - cx) < 60) {
+      this.state.checkpointPassed = true;
+    } else if (
+      this.state.checkpointPassed &&
+      p.y > cy + 20 &&
+      prevX < cx &&
+      p.x >= cx
+    ) {
+      this.state.checkpointPassed = false;
+      this.state.score += 100;
+      if (this.state.lap >= CONFIG.TOTAL_LAPS) {
+        this.completeLevel();
+        return;
+      }
+      this.state.lap += 1;
+    }
+
+    // Trigger Game Over if time limit expires
+    if (this.state.elapsedTime >= CONFIG.TIME_LIMIT) {
+      this.endGame("TIME'S UP!");
+      return;
+    }
 
     this._updateHUD();
   }
@@ -215,6 +265,7 @@ class Game {
     this.ui.hud.classList.toggle("hidden", mode === CONFIG.STATES.MENU);
     this.ui.menuOverlay.classList.toggle("hidden", mode !== CONFIG.STATES.MENU);
     this.ui.pauseOverlay.classList.toggle("hidden", mode !== CONFIG.STATES.PAUSED);
+    this.ui.completeOverlay.classList.toggle("hidden", mode !== CONFIG.STATES.LEVEL_COMPLETE);
     this.ui.gameoverOverlay.classList.toggle("hidden", mode !== CONFIG.STATES.GAMEOVER);
     this._updateHUD();
   }

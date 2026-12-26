@@ -52,12 +52,27 @@
       </div>
     </section>
 
+    <!-- Level Complete Overlay -->
+    <section id="overlay-complete" class="overlay hidden">
+      <div class="panel">
+        <h2 class="title-sm">LEVEL COMPLETE!</h2>
+        <p id="complete-summary" class="subtitle">Score: 0 · Time: 00:00.0</p>
+        <div class="btn-row">
+          <button id="btn-next" class="primary-btn" type="button">RACE AGAIN</button>
+          <button id="btn-menu-complete" class="secondary-btn" type="button">MAIN MENU</button>
+        </div>
+      </div>
+    </section>
+
     <!-- Game Over Overlay -->
     <section id="overlay-gameover" class="overlay hidden">
       <div class="panel">
-        <h2 id="gameover-title" class="title-sm">FINISH!</h2>
+        <h2 id="gameover-title" class="title-sm">GAME OVER</h2>
         <p id="gameover-summary" class="subtitle">Score: 0 · Time: 00:00.0</p>
-        <button id="btn-restart" class="primary-btn" type="button">PLAY AGAIN</button>
+        <div class="btn-row">
+          <button id="btn-restart" class="primary-btn" type="button">RESTART</button>
+          <button id="btn-menu-gameover" class="secondary-btn" type="button">MAIN MENU</button>
+        </div>
       </div>
     </section>
   </div>

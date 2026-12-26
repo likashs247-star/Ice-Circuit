@@ -5,12 +5,14 @@ const CONFIG = Object.freeze({
   WIDTH: 960,
   HEIGHT: 540,
   TOTAL_LAPS: 3,
+  TIME_LIMIT: 60, // Seconds before Game Over if laps aren't completed
   MAX_DT: 0.05, // Clamp delta time (seconds) to avoid physics spikes
 
   STATES: Object.freeze({
     MENU: "menu",
     PLAYING: "playing",
     PAUSED: "paused",
+    LEVEL_COMPLETE: "level_complete",
     GAMEOVER: "gameover",
   }),
 
