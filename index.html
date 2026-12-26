@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
+  <title>Ice Circuit</title>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <div id="game-container">
+    <canvas id="game-canvas" width="960" height="540" aria-label="Ice Circuit Game Canvas"></canvas>
+
+    <!-- HUD -->
+    <header id="hud" class="hud hidden" aria-live="polite">
+      <div class="hud-group">
+        <span class="hud-label">SCORE</span>
+        <span id="hud-score" class="hud-value">0</span>
+      </div>
+      <div class="hud-group">
+        <span class="hud-label">LAP</span>
+        <span id="hud-lap" class="hud-value">1 / 3</span>
+      </div>
+      <div class="hud-group">
+        <span class="hud-label">TIME</span>
+        <span id="hud-time" class="hud-value">00:00.0</span>
+      </div>
+      <button id="btn-pause" class="icon-btn" type="button" aria-label="Pause Game">⏸</button>
+    </header>
+
+    <!-- Start / Menu Overlay -->
+    <section id="overlay-menu" class="overlay">
+      <div class="panel">
+        <h1 class="title">ICE CIRCUIT</h1>
+        <p class="subtitle">Drift across the frozen track. Beat the clock.</p>
+        <div class="controls-hint">
+          <span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> or <kbd>↑</kbd><kbd>↓</kbd><kbd>←</kbd><kbd>→</kbd> Drive</span>
+          <span><kbd>P</kbd> / <kbd>Esc</kbd> Pause</span>
+          <span><kbd>R</kbd> Restart</span>
+        </div>
+        <button id="btn-start" class="primary-btn" type="button">PLAY</button>
+      </div>
+    </section>
+
+    <!-- Pause Overlay -->
+    <section id="overlay-pause" class="overlay hidden">
+      <div class="panel">
+        <h2 class="title-sm">PAUSED</h2>
+        <div class="btn-row">
+          <button id="btn-resume" class="primary-btn" type="button">RESUME</button>
+          <button id="btn-restart-pause" class="secondary-btn" type="button">RESTART</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Game Over Overlay -->
+    <section id="overlay-gameover" class="overlay hidden">
+      <div class="panel">
+        <h2 id="gameover-title" class="title-sm">FINISH!</h2>
+        <p id="gameover-summary" class="subtitle">Score: 0 · Time: 00:00.0</p>
+        <button id="btn-restart" class="primary-btn" type="button">PLAY AGAIN</button>
+      </div>
+    </section>
+  </div>
+
+  <!-- Game Scripts (ordered by dependency) -->
+  <script src="js/config.js"></script>
+  <script src="js/input.js"></script>
+  <script src="js/renderer.js"></script>
+  <script src="js/game.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>
