@@ -88,6 +88,12 @@ class Renderer {
     const ctx = this.ctx;
     ctx.clearRect(0, 0, this.width, this.height);
 
+    ctx.save();
+    if (state.shakeTimer > 0) {
+      const mag = state.shakeTimer * 18;
+      ctx.translate((Math.random() - 0.5) * mag, (Math.random() - 0.5) * mag);
+    }
+
     this.drawSnowySurroundings(ctx);
     this.drawIceCircuit(ctx);
     this.drawSurfaceZones(ctx);
@@ -100,8 +106,11 @@ class Renderer {
     this.drawObstacles(ctx);
     this.drawMovingObstacles(ctx, state.movingObstacles || []);
     this.drawSprayParticles(ctx, state.sprayParticles || []);
+    this.drawHitParticles(ctx, state.hitParticles || []);
     this.drawPlayer(ctx, state.player);
     this.drawSnowfall(ctx, state.elapsedTime || 0);
+
+    ctx.restore();
   }
 
   drawSnowySurroundings(ctx) {
@@ -519,6 +528,16 @@ class Renderer {
       ctx.fillStyle = `rgba(240, 250, 255, ${(sp.life * 0.7).toFixed(2)})`;
       ctx.beginPath();
       ctx.arc(sp.x, sp.y, sp.r * sp.life, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
+  drawHitParticles(ctx, particles) {
+    if (!particles.length) return;
+    for (const hp of particles) {
+      ctx.fillStyle = `rgba(255, 209, 102, ${(hp.life * 0.9).toFixed(2)})`;
+      ctx.beginPath();
+      ctx.arc(hp.x, hp.y, hp.r * hp.life, 0, Math.PI * 2);
       ctx.fill();
     }
   }

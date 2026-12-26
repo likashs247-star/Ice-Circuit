@@ -6,6 +6,7 @@ class Game {
     this.canvas = document.getElementById("game-canvas");
     this.renderer = new Renderer(this.canvas);
     this.input = new InputHandler();
+    this.audio = new AudioManager();
 
     this.ui = {
       hud: document.getElementById("hud"),
@@ -60,6 +61,8 @@ class Game {
       currentSurface: CONFIG.SURFACES.NORMAL,
       skidMarks: [],
       sprayParticles: [],
+      hitParticles: [],
+      shakeTimer: 0,
       movingObstacles: (CONFIG.MOVING_OBSTACLES || []).map((o) => ({ ...o })),
       player: {
         x: CENTER_X - 28,
@@ -114,6 +117,7 @@ class Game {
   }
 
   start(isPractice = false, presetKey = "training") {
+    this.audio.unlock();
     this._applyTrackPreset(presetKey);
     this.state = this.createInitialState();
     this.state.mode = CONFIG.STATES.PLAYING;
@@ -165,6 +169,13 @@ class Game {
     if (this.state.mode === CONFIG.STATES.PLAYING) {
       this.update(dt);
     }
+
+    const p = this.state.player;
+    this.audio.update(
+      Math.hypot(p.vx, p.vy),
+      p.isDrifting,
+      this.state.mode === CONFIG.STATES.PLAYING
+    );
 
     this.renderer.render(this.state);
     this.rafId = requestAnimationFrame((ts) => this.loop(ts));
@@ -303,6 +314,18 @@ class Game {
     if (p.hitFlash > 0) p.hitFlash = Math.max(0, p.hitFlash - dt * 4);
     if (p.slowTimer > 0) p.slowTimer = Math.max(0, p.slowTimer - dt);
     if (p.penaltyCooldown > 0) p.penaltyCooldown = Math.max(0, p.penaltyCooldown - dt);
+    if (this.state.shakeTimer > 0) {
+      this.state.shakeTimer = Math.max(0, this.state.shakeTimer - dt);
+    }
+    for (let i = this.state.hitParticles.length - 1; i >= 0; i--) {
+      const hp = this.state.hitParticles[i];
+      hp.x += hp.vx * dt;
+      hp.y += hp.vy * dt;
+      hp.life -= dt * 2.8;
+      if (hp.life <= 0) {
+        this.state.hitParticles.splice(i, 1);
+      }
+    }
     this._constrainToTrack(p);
     this._resolveObstacleCollisions(p);
 
@@ -447,9 +470,23 @@ class Game {
   _applyCollisionPenalty(p, points, slowDuration) {
     p.hitFlash = 1;
     p.slowTimer = Math.max(p.slowTimer, slowDuration);
+    this.state.shakeTimer = Math.max(this.state.shakeTimer, 0.16);
     if (p.penaltyCooldown <= 0) {
       this.state.score = Math.max(0, this.state.score - points);
       p.penaltyCooldown = 0.65;
+      this.audio.playCollision(points >= 15 ? 1.2 : 0.85);
+      for (let i = 0; i < 8; i++) {
+        const a = Math.random() * Math.PI * 2;
+        const spd = 45 + Math.random() * 90;
+        this.state.hitParticles.push({
+          x: p.x,
+          y: p.y,
+          vx: Math.cos(a) * spd,
+          vy: Math.sin(a) * spd,
+          r: 2 + Math.random() * 2.5,
+          life: 1,
+        });
+      }
     }
   }
 
