@@ -55,6 +55,14 @@
   btnPause.addEventListener("click", () => game.togglePause());
 
   input.attach();
+
+  // Keep canvas crisp whenever the viewport or container resizes
+  if (typeof ResizeObserver !== "undefined" && canvas.parentElement) {
+    const observer = new ResizeObserver(() => game.resize());
+    observer.observe(canvas.parentElement);
+  }
+  window.addEventListener("resize", () => game.resize());
+
   game.startLoop();
 
   // Expose game instance for debugging during development

@@ -1,14 +1,14 @@
 /* ==========================================================================
-   Ice Circuit — Phase 1 Base Stylesheet
+   Ice Circuit — Phase 2 Responsive Game Screen Stylesheet
    Theme: Deep Arctic Slate with Frost & Cyan Circuit Accents
    ========================================================================== */
 
 :root {
-  --bg-deep: #07131f;
-  --bg-surface: #0d1f30;
-  --bg-panel: rgba(10, 26, 42, 0.86);
+  --bg-deep: #06111c;
+  --bg-surface: #0b1e30;
+  --bg-panel: rgba(9, 24, 39, 0.88);
   --border-frost: rgba(125, 226, 255, 0.22);
-  --border-strong: rgba(125, 226, 255, 0.48);
+  --border-strong: rgba(125, 226, 255, 0.5);
 
   --text-primary: #e8f7ff;
   --text-muted: #8eb4c9;
@@ -19,6 +19,9 @@
   --radius-sm: 8px;
   --radius-md: 14px;
   --radius-lg: 20px;
+
+  /* Fluid max width that keeps the 4:3 canvas visible inside the viewport */
+  --stage-max-width: min(920px, 100%, calc((100dvh - 185px) * 4 / 3));
 
   --font-sans: "Segoe UI", system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
   --font-mono: ui-monospace, "Cascadia Code", "SFMono-Regular", Consolas, monospace;
@@ -35,10 +38,11 @@ body {
   margin: 0;
   padding: 0;
   min-height: 100vh;
+  min-height: 100dvh;
   background:
-    radial-gradient(circle at 20% 15%, rgba(56, 178, 220, 0.14), transparent 40%),
-    radial-gradient(circle at 80% 85%, rgba(92, 225, 255, 0.1), transparent 45%),
-    linear-gradient(160deg, #06101a 0%, #091928 55%, #07131f 100%);
+    radial-gradient(circle at 18% 12%, rgba(56, 178, 220, 0.16), transparent 42%),
+    radial-gradient(circle at 82% 88%, rgba(92, 225, 255, 0.12), transparent 46%),
+    linear-gradient(160deg, #050f19 0%, #081827 52%, #06111c 100%);
   color: var(--text-primary);
   font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
@@ -46,23 +50,24 @@ body {
 
 .app-shell {
   min-height: 100vh;
+  min-height: 100dvh;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  padding: 1.5rem;
-  gap: 1rem;
+  padding: clamp(0.75rem, 2vw, 1.5rem);
+  gap: clamp(0.6rem, 1.4vw, 1rem);
 }
 
 /* Header & HUD */
 .app-header {
   width: 100%;
-  max-width: 720px;
+  max-width: max(320px, var(--stage-max-width));
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 1rem;
-  padding: 0.75rem 1.25rem;
+  padding: 0.65rem 1.15rem;
   background: var(--bg-panel);
   border: 1px solid var(--border-frost);
   border-radius: var(--radius-md);
@@ -78,6 +83,7 @@ body {
 .brand-mark {
   width: 16px;
   height: 16px;
+  flex-shrink: 0;
   border-radius: 4px;
   transform: rotate(45deg);
   background: linear-gradient(135deg, var(--accent-ice-bright), #1b9ec4);
@@ -85,16 +91,17 @@ body {
 }
 
 .brand-title {
-  font-size: 1.05rem;
+  font-size: clamp(0.95rem, 1.8vw, 1.08rem);
   font-weight: 700;
   letter-spacing: 0.16em;
   color: var(--text-primary);
+  white-space: nowrap;
 }
 
 .hud {
   display: flex;
   align-items: center;
-  gap: 1.25rem;
+  gap: clamp(0.85rem, 2.2vw, 1.4rem);
 }
 
 .hud-item {
@@ -105,7 +112,7 @@ body {
 }
 
 .hud-label {
-  font-size: 0.65rem;
+  font-size: 0.62rem;
   font-weight: 600;
   letter-spacing: 0.12em;
   color: var(--text-muted);
@@ -113,18 +120,18 @@ body {
 
 .hud-value {
   font-family: var(--font-mono);
-  font-size: 0.95rem;
+  font-size: clamp(0.82rem, 1.6vw, 0.96rem);
   font-weight: 700;
   color: var(--accent-ice-bright);
 }
 
-/* Stage & Canvas */
+/* Responsive 2D Game Stage */
 .stage-container {
   width: 100%;
-  max-width: 720px;
+  max-width: max(320px, var(--stage-max-width));
   display: flex;
   flex-direction: column;
-  gap: 0.85rem;
+  gap: clamp(0.55rem, 1.2vw, 0.85rem);
 }
 
 .canvas-wrapper {
@@ -136,14 +143,16 @@ body {
   border-radius: var(--radius-lg);
   overflow: hidden;
   box-shadow:
-    0 20px 50px rgba(0, 0, 0, 0.45),
-    inset 0 0 40px rgba(92, 225, 255, 0.06);
+    0 22px 54px rgba(0, 0, 0, 0.48),
+    0 0 0 1px rgba(157, 240, 255, 0.08),
+    inset 0 0 42px rgba(92, 225, 255, 0.08);
 }
 
 #game-canvas {
   display: block;
   width: 100%;
   height: 100%;
+  touch-action: none;
 }
 
 /* Overlays */
@@ -153,8 +162,8 @@ body {
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 1.5rem;
-  background: rgba(5, 14, 24, 0.62);
+  padding: clamp(0.85rem, 3vw, 1.5rem);
+  background: rgba(5, 14, 24, 0.6);
   backdrop-filter: blur(6px);
   transition: opacity 0.2s ease;
 }
@@ -164,19 +173,19 @@ body {
 }
 
 .panel {
-  max-width: 420px;
+  max-width: 440px;
   width: 100%;
-  padding: 2rem;
+  padding: clamp(1.25rem, 4vw, 2rem);
   text-align: center;
   background: rgba(10, 26, 42, 0.92);
   border: 1px solid var(--border-strong);
   border-radius: var(--radius-lg);
-  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.4);
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.42);
 }
 
 .eyebrow {
   margin: 0 0 0.5rem;
-  font-size: 0.72rem;
+  font-size: 0.7rem;
   font-weight: 700;
   letter-spacing: 0.16em;
   color: var(--accent-ice);
@@ -184,19 +193,19 @@ body {
 
 .panel h1,
 .panel h2 {
-  margin: 0 0 0.75rem;
-  font-size: 2rem;
+  margin: 0 0 0.7rem;
+  font-size: clamp(1.45rem, 4vw, 2.05rem);
   letter-spacing: 0.1em;
   color: var(--text-primary);
 }
 
 .panel h2 {
-  font-size: 1.6rem;
+  font-size: clamp(1.3rem, 3vw, 1.6rem);
 }
 
 .subtitle {
-  margin: 0 0 1.5rem;
-  font-size: 0.94rem;
+  margin: 0 0 1.4rem;
+  font-size: clamp(0.84rem, 2vw, 0.95rem);
   line-height: 1.55;
   color: var(--text-muted);
 }
@@ -213,9 +222,9 @@ body {
   appearance: none;
   border: 1px solid var(--border-frost);
   border-radius: var(--radius-sm);
-  padding: 0.7rem 1.4rem;
+  padding: 0.68rem 1.4rem;
   font-family: var(--font-sans);
-  font-size: 0.92rem;
+  font-size: 0.9rem;
   font-weight: 600;
   letter-spacing: 0.04em;
   cursor: pointer;
@@ -259,7 +268,7 @@ body {
 }
 
 .btn-small {
-  padding: 0.45rem 0.9rem;
+  padding: 0.42rem 0.9rem;
   font-size: 0.8rem;
 }
 
@@ -269,19 +278,19 @@ body {
   align-items: center;
   justify-content: space-between;
   flex-wrap: wrap;
-  gap: 0.75rem;
-  padding: 0.65rem 1rem;
+  gap: 0.65rem;
+  padding: 0.6rem 1rem;
   background: var(--bg-panel);
   border: 1px solid var(--border-frost);
   border-radius: var(--radius-md);
-  font-size: 0.8rem;
+  font-size: 0.78rem;
   color: var(--text-muted);
 }
 
 .control-hints {
   display: flex;
   flex-wrap: wrap;
-  gap: 1rem;
+  gap: 0.6rem 1rem;
 }
 
 .control-buttons {
@@ -291,24 +300,21 @@ body {
 
 kbd {
   display: inline-block;
-  padding: 0.12rem 0.4rem;
+  padding: 0.12rem 0.38rem;
   font-family: var(--font-mono);
-  font-size: 0.72rem;
+  font-size: 0.7rem;
   color: var(--text-primary);
   background: rgba(255, 255, 255, 0.08);
   border: 1px solid var(--border-frost);
   border-radius: 5px;
 }
 
-/* Responsive */
-@media (max-width: 560px) {
-  .app-shell {
-    padding: 0.9rem;
-  }
-
+/* Responsive adjustments */
+@media (max-width: 600px) {
   .app-header {
     flex-direction: column;
     align-items: flex-start;
+    gap: 0.55rem;
   }
 
   .hud {
@@ -320,11 +326,28 @@ kbd {
     align-items: flex-start;
   }
 
-  .panel {
-    padding: 1.4rem;
+  .controls-bar {
+    flex-direction: column;
+    align-items: flex-start;
   }
 
-  .panel h1 {
-    font-size: 1.65rem;
+  .control-buttons {
+    width: 100%;
+    justify-content: flex-end;
+  }
+}
+
+@media (max-height: 560px) and (orientation: landscape) {
+  :root {
+    --stage-max-width: min(920px, 100%, calc((100dvh - 135px) * 4 / 3));
+  }
+
+  .app-shell {
+    padding: 0.5rem;
+    gap: 0.45rem;
+  }
+
+  .controls-bar {
+    padding: 0.42rem 0.85rem;
   }
 }

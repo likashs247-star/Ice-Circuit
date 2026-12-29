@@ -28,6 +28,15 @@ Ice Circuit/
 - [x] Created modular JavaScript files (`config.js`, `input.js`, `game.js`, `main.js`)
 - [x] Wired basic game loop, state transitions, and keyboard test movement
 
+## Phase 2 — Canvas & Game Screen Checklist
+
+- [x] Upgraded logical game resolution to `800×600` (4:3 aspect ratio) with `72px` tiles
+- [x] Added responsive container sizing that adapts to desktop, mobile, and landscape viewports
+- [x] Implemented high-DPI (`devicePixelRatio`, capped at `2x`) canvas scaling via `ResizeObserver`
+- [x] Built layered arctic background with aurora glow, subtle dot blueprint, vignette, and drifting frost particles
+- [x] Added beveled ice-circuit board plate and animated glowing circuit traces with traveling energy pulses
+- [x] Added bottom screen readout (`SCREEN 800×600 @ DPR` and live `CELL`)
+
 ## Running Locally
 
 Open `index.html` directly in a browser, or serve the folder with any static server:
