@@ -57,6 +57,15 @@ Ice Circuit/
 - [x] Upgraded `js/input.js` to track continuous held keys for smooth driving (with `blur` reset)
 - [x] Updated HUD to display live car `SPEED` (`km/h`) alongside `STATUS` and `LEVEL`
 
+## Phase 5 — Car Movement System Checklist
+
+- [x] Upgraded `js/car.js` to smooth 2D velocity-vector (`vx`, `vy`) all-direction movement with `Arrow Keys` or `WASD`
+- [x] Normalized diagonal input so angled movement matches straight-line speed
+- [x] Added smooth shortest-angle rotation toward the direction of travel with responsive front-wheel steering
+- [x] Added icy drift inertia on the track and slower speed + extra drag off-road in snow
+- [x] Added fading frost/tire skid trails during hard turns and snow tracks when off-road
+- [x] Expanded bottom diagnostic readout to include live `DRIFT` indicator
+
 ## Running Locally
 
 Open `index.html` directly in a browser, or serve the folder with any static server:

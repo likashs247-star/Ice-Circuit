@@ -1,7 +1,8 @@
 /**
  * Ice Circuit — Player Racing Car
- * Phase 4: Top-down animated racing car with pivoting front wheels,
- * idle engine vibration, headlight cones, brake lights, and frost exhaust puffs.
+ * Phase 5: Smooth all-direction velocity-vector movement (Arrow Keys / WASD)
+ * with normalized diagonals, shortest-angle smooth turning, icy drift inertia,
+ * off-road snow drag, fading skid trails, and animated car details.
  */
 window.IceCircuit = window.IceCircuit || {};
 
@@ -10,96 +11,212 @@ window.IceCircuit.Car = class Car {
     this.cfg = window.IceCircuit.Config;
     this.x = x;
     this.y = y;
+    this.vx = 0;
+    this.vy = 0;
     this.angle = angle;
     this.speed = 0;
 
     this.steerAngle = 0;
     this.isAccelerating = false;
     this.isBraking = false;
+    this.isDrifting = false;
+    this.isOffRoad = false;
 
     this._exhaust = [];
     this._exhaustTimer = 0;
+    this._skidMarks = [];
+    this._skidTimer = 0;
     this._idlePhase = 0;
   }
 
   reset(x, y, angle) {
     this.x = x;
     this.y = y;
+    this.vx = 0;
+    this.vy = 0;
     this.angle = angle;
     this.speed = 0;
     this.steerAngle = 0;
     this.isAccelerating = false;
     this.isBraking = false;
+    this.isDrifting = false;
+    this.isOffRoad = false;
     this._exhaust.length = 0;
     this._exhaustTimer = 0;
+    this._skidMarks.length = 0;
+    this._skidTimer = 0;
   }
 
   getSpeedKmh() {
     const carCfg = this.cfg.CAR;
-    return Math.round((Math.abs(this.speed) / carCfg.MAX_SPEED) * carCfg.MAX_SPEED_KMH);
+    return Math.round((this.speed / carCfg.MAX_SPEED) * carCfg.MAX_SPEED_KMH);
   }
 
   /**
-   * Advances car motion and simple visual animations.
+   * Advances smooth all-direction movement, ice drift physics, and visual animations.
    * When active is false (e.g., MENU screen), only idle puffs & vibration run.
    */
-  update(dt, controls, active) {
+  update(dt, controls, active, onRoad = true) {
     const carCfg = this.cfg.CAR;
     this._idlePhase += dt;
+    this.isOffRoad = !onRoad;
 
     if (active && controls) {
-      this.isAccelerating = !!controls.up;
-      this.isBraking = !!controls.down;
+      let ix = (controls.right ? 1 : 0) - (controls.left ? 1 : 0);
+      let iy = (controls.down ? 1 : 0) - (controls.up ? 1 : 0);
+      const inputLen = Math.hypot(ix, iy);
+      const hasInput = inputLen > 0;
 
-      const steerInput = (controls.right ? 1 : 0) - (controls.left ? 1 : 0);
-      const targetSteer = steerInput * carCfg.MAX_STEER_ANGLE;
-      this.steerAngle += (targetSteer - this.steerAngle) * Math.min(1, 14 * dt);
+      if (hasInput) {
+        ix /= inputLen;
+        iy /= inputLen;
+      }
 
-      // Acceleration / braking / reverse
-      if (this.isAccelerating) {
-        this.speed += carCfg.ACCELERATION * dt;
-      } else if (this.isBraking) {
-        if (this.speed > 10) {
-          this.speed -= carCfg.BRAKE_DECEL * dt;
-        } else {
-          this.speed -= carCfg.ACCELERATION * 0.65 * dt;
+      const maxSpeed = onRoad ? carCfg.MAX_SPEED : carCfg.OFFROAD_MAX_SPEED;
+      const drag = onRoad ? carCfg.COAST_DRAG : carCfg.OFFROAD_DRAG;
+
+      if (hasInput) {
+        const targetVx = ix * maxSpeed;
+        const targetVy = iy * maxSpeed;
+
+        // Smooth icy acceleration toward desired direction vector
+        const grip = onRoad ? carCfg.ICE_GRIP : carCfg.OFFROAD_DRAG * 1.15;
+        const blend = Math.min(1, grip * dt);
+        this.vx += (targetVx - this.vx) * blend;
+        this.vy += (targetVy - this.vy) * blend;
+
+        // Extra responsive kick along the input vector when accelerating from low speed
+        if (this.speed < maxSpeed * 0.65) {
+          this.vx += ix * carCfg.ACCELERATION * 0.25 * dt;
+          this.vy += iy * carCfg.ACCELERATION * 0.25 * dt;
         }
       } else {
-        // Gentle coasting drag
-        this.speed *= Math.max(0, 1 - carCfg.DRAG * dt);
-        if (Math.abs(this.speed) < 1.5) this.speed = 0;
+        // Gentle coasting deceleration
+        const decay = Math.max(0, 1 - drag * dt);
+        this.vx *= decay;
+        this.vy *= decay;
       }
 
-      this.speed = Math.max(carCfg.MAX_REVERSE, Math.min(carCfg.MAX_SPEED, this.speed));
-
-      // Turn proportional to movement speed (reverses naturally when backing up)
-      if (Math.abs(this.speed) > 4) {
-        const direction = this.speed >= 0 ? 1 : -1;
-        const speedFactor = Math.min(1, Math.abs(this.speed) / 90);
-        this.angle += steerInput * carCfg.TURN_RATE * speedFactor * direction * dt;
+      // Clamp total velocity magnitude smoothly
+      this.speed = Math.hypot(this.vx, this.vy);
+      if (this.speed > maxSpeed) {
+        const scale = maxSpeed / this.speed;
+        this.vx *= scale;
+        this.vy *= scale;
+        this.speed = maxSpeed;
+      } else if (this.speed < 2 && !hasInput) {
+        this.vx = 0;
+        this.vy = 0;
+        this.speed = 0;
       }
 
-      // Move forward along car heading
-      this.x += Math.cos(this.angle) * this.speed * dt;
-      this.y += Math.sin(this.angle) * this.speed * dt;
+      // Determine heading target from input (or velocity when coasting)
+      let desiredAngle = this.angle;
+      if (hasInput) {
+        desiredAngle = Math.atan2(iy, ix);
+      } else if (this.speed > 12) {
+        desiredAngle = Math.atan2(this.vy, this.vx);
+      }
 
-      // Keep car safely within the logical game screen bounds
+      const angleDiff = this._normalizeAngle(desiredAngle - this.angle);
+
+      // Smoothly rotate car nose toward direction of travel (faster when moving)
+      const turnRate = carCfg.TURN_RESPONSE * (0.45 + 0.55 * Math.min(1, this.speed / 120));
+      this.angle += angleDiff * Math.min(1, turnRate * dt);
+      this.angle = this._normalizeAngle(this.angle);
+
+      // Front wheels visibly steer into the turn
+      const targetSteer = Math.max(
+        -carCfg.MAX_STEER_ANGLE,
+        Math.min(carCfg.MAX_STEER_ANGLE, angleDiff * 0.9)
+      );
+      this.steerAngle += (targetSteer - this.steerAngle) * Math.min(1, 14 * dt);
+
+      // Detect strong directional braking / drifting for brake lights & skid marks
+      const velAngleDiff =
+        this.speed > 45 ? Math.abs(this._normalizeAngle(Math.atan2(this.vy, this.vx) - this.angle)) : 0;
+      this.isAccelerating = hasInput && velAngleDiff < 1.25;
+      this.isBraking = hasInput && this.speed > 55 && Math.abs(angleDiff) > 2.0;
+      this.isDrifting = this.speed > 75 && (velAngleDiff > 0.38 || Math.abs(angleDiff) > 0.72);
+
+      // Integrate world position
+      this.x += this.vx * dt;
+      this.y += this.vy * dt;
+
+      // Softly contain car inside the logical game screen bounds
       const margin = 22;
-      this.x = Math.max(margin, Math.min(this.cfg.CANVAS_WIDTH - margin, this.x));
-      this.y = Math.max(margin, Math.min(this.cfg.CANVAS_HEIGHT - margin, this.y));
+      if (this.x < margin) {
+        this.x = margin;
+        this.vx = Math.max(0, this.vx * -0.2);
+      } else if (this.x > this.cfg.CANVAS_WIDTH - margin) {
+        this.x = this.cfg.CANVAS_WIDTH - margin;
+        this.vx = Math.min(0, this.vx * -0.2);
+      }
+
+      if (this.y < margin) {
+        this.y = margin;
+        this.vy = Math.max(0, this.vy * -0.2);
+      } else if (this.y > this.cfg.CANVAS_HEIGHT - margin) {
+        this.y = this.cfg.CANVAS_HEIGHT - margin;
+        this.vy = Math.min(0, this.vy * -0.2);
+      }
     } else {
       this.isAccelerating = false;
       this.isBraking = false;
+      this.isDrifting = false;
       this.steerAngle += (0 - this.steerAngle) * Math.min(1, 10 * dt);
     }
 
+    this._updateSkidMarks(dt);
     this._updateExhaust(dt);
+  }
+
+  _normalizeAngle(a) {
+    while (a > Math.PI) a -= Math.PI * 2;
+    while (a < -Math.PI) a += Math.PI * 2;
+    return a;
+  }
+
+  _updateSkidMarks(dt) {
+    const carCfg = this.cfg.CAR;
+    const leaveTrail = this.isDrifting || (this.isOffRoad && this.speed > 40);
+
+    this._skidTimer += dt;
+    if (leaveTrail && this._skidTimer >= 0.025) {
+      this._skidTimer = 0;
+      const cos = Math.cos(this.angle);
+      const sin = Math.sin(this.angle);
+      const rearOffset = -carCfg.LENGTH * 0.28;
+      const wheelHalf = carCfg.WIDTH * 0.5 + 1;
+
+      for (const side of [-1, 1]) {
+        this._skidMarks.push({
+          x: this.x + cos * rearOffset - sin * (side * wheelHalf),
+          y: this.y + sin * rearOffset + cos * (side * wheelHalf),
+          angle: this.angle,
+          life: 0,
+          maxLife: this.isOffRoad ? 1.5 : 1.1,
+          offRoad: this.isOffRoad
+        });
+      }
+
+      while (this._skidMarks.length > carCfg.SKID_MAX_POINTS) {
+        this._skidMarks.shift();
+      }
+    }
+
+    for (let i = this._skidMarks.length - 1; i >= 0; i--) {
+      this._skidMarks[i].life += dt;
+      if (this._skidMarks[i].life >= this._skidMarks[i].maxLife) {
+        this._skidMarks.splice(i, 1);
+      }
+    }
   }
 
   _updateExhaust(dt) {
     const carCfg = this.cfg.CAR;
-    const speedRatio = Math.min(1, Math.abs(this.speed) / carCfg.MAX_SPEED);
-    const interval = this.isAccelerating ? 0.045 : 0.14 - speedRatio * 0.06;
+    const speedRatio = Math.min(1, this.speed / carCfg.MAX_SPEED);
+    const interval = this.isAccelerating ? 0.04 : 0.14 - speedRatio * 0.06;
 
     this._exhaustTimer += dt;
     if (this._exhaustTimer >= interval && this._exhaust.length < carCfg.EXHAUST_MAX_PARTICLES) {
@@ -107,16 +224,20 @@ window.IceCircuit.Car = class Car {
       const cos = Math.cos(this.angle);
       const sin = Math.sin(this.angle);
       const rearOffset = -carCfg.LENGTH * 0.56;
-      const jitter = (Math.random() - 0.5) * 4;
+      const jitter = (Math.random() - 0.5) * (this.isOffRoad ? 14 : 5);
 
       this._exhaust.push({
         x: this.x + cos * rearOffset - sin * jitter,
         y: this.y + sin * rearOffset + cos * jitter,
-        vx: -cos * (18 + speedRatio * 34) + (Math.random() - 0.5) * 14,
-        vy: -sin * (18 + speedRatio * 34) + (Math.random() - 0.5) * 14,
+        vx: -cos * (18 + speedRatio * 36) + (Math.random() - 0.5) * 16,
+        vy: -sin * (18 + speedRatio * 36) + (Math.random() - 0.5) * 16,
         life: 0,
         maxLife: 0.42 + Math.random() * 0.25,
-        radius: this.isAccelerating ? 3.5 + Math.random() * 2.5 : 2.5 + Math.random() * 1.5
+        radius: this.isOffRoad && this.speed > 35
+          ? 4.5 + Math.random() * 3
+          : this.isAccelerating
+            ? 3.4 + Math.random() * 2.2
+            : 2.5 + Math.random() * 1.4
       });
     }
 
@@ -136,9 +257,10 @@ window.IceCircuit.Car = class Car {
   }
 
   /**
-   * Renders exhaust puffs underneath and the detailed animated car on top.
+   * Renders fading tire/frost tracks, exhaust puffs, and the animated car.
    */
   draw(ctx, elapsed) {
+    this._drawSkidMarks(ctx);
     this._drawExhaust(ctx);
 
     const { COLORS, CAR } = this.cfg;
@@ -174,7 +296,7 @@ window.IceCircuit.Car = class Car {
     if (this.isAccelerating) {
       const flick = 5 + Math.sin(elapsed * 45) * 2.5;
       ctx.save();
-      ctx.fillStyle = "rgba(92, 225, 255, 0.8)";
+      ctx.fillStyle = "rgba(92, 225, 255, 0.82)";
       ctx.beginPath();
       ctx.moveTo(-halfL, -3.5);
       ctx.lineTo(-halfL - flick, 0);
@@ -244,9 +366,9 @@ window.IceCircuit.Car = class Car {
     ctx.fillRect(0.6, -2.2, 1.8, 4.4);
 
     // 10. Rear brake / tail lights
-    const brakeIntensity = this.isBraking ? 1 : 0.45;
+    const brakeIntensity = this.isBraking || this.isDrifting ? 1 : 0.45;
     ctx.save();
-    if (this.isBraking) {
+    if (this.isBraking || this.isDrifting) {
       ctx.shadowColor = COLORS.carBrakeGlow;
       ctx.shadowBlur = 10;
     }
@@ -260,6 +382,22 @@ window.IceCircuit.Car = class Car {
     ctx.fillRect(halfL - 2.5, -halfW + 3.5, 2.2, 3.2);
     ctx.fillRect(halfL - 2.5, halfW - 6.7, 2.2, 3.2);
 
+    ctx.restore();
+  }
+
+  _drawSkidMarks(ctx) {
+    ctx.save();
+    for (const s of this._skidMarks) {
+      const alpha = (1 - s.life / s.maxLife) * (s.offRoad ? 0.34 : 0.42);
+      ctx.save();
+      ctx.translate(s.x, s.y);
+      ctx.rotate(s.angle);
+      ctx.fillStyle = s.offRoad
+        ? `rgba(110, 152, 186, ${alpha.toFixed(3)})`
+        : `rgba(240, 251, 255, ${alpha.toFixed(3)})`;
+      ctx.fillRect(-4, -1.8, 8, 3.6);
+      ctx.restore();
+    }
     ctx.restore();
   }
 
@@ -303,8 +441,8 @@ window.IceCircuit.Car = class Car {
     ctx.save();
     for (const p of this._exhaust) {
       const progress = p.life / p.maxLife;
-      const alpha = (1 - progress) * 0.52;
-      ctx.fillStyle = `rgba(225, 248, 255, ${alpha.toFixed(3)})`;
+      const alpha = (1 - progress) * 0.55;
+      ctx.fillStyle = `rgba(232, 249, 255, ${alpha.toFixed(3)})`;
       ctx.beginPath();
       ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
       ctx.fill();

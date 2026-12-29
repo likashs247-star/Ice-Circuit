@@ -157,7 +157,8 @@ window.IceCircuit.Game = class Game {
 
     const isPlaying = this.state === this.cfg.STATES.PLAYING;
     const controls = isPlaying && this.input ? this.input.getControls() : null;
-    this.car.update(dt, controls, isPlaying);
+    const onRoad = this.track.isPointOnRoad(this.car.x, this.car.y);
+    this.car.update(dt, controls, isPlaying, onRoad);
 
     const speedKmh = this.car.getSpeedKmh();
     if (speedKmh !== this._lastReportedSpeed) {
@@ -217,26 +218,27 @@ window.IceCircuit.Game = class Game {
     const { cfg } = this;
     const onRoad = this.track.isPointOnRoad(this.car.x, this.car.y);
     const surfaceLabel = onRoad ? "ON ICE ROAD" : "OFF ROAD";
+    const driftTag = this.car.isDrifting ? "  •  DRIFT" : "";
+    const text = `800×600 @ ${this.dpr.toFixed(1)}x DPR  •  ${surfaceLabel}  •  ${this.car.getSpeedKmh()} km/h${driftTag}`;
 
     ctx.save();
+    ctx.font = '11px ui-monospace, Consolas, monospace';
+    const textW = ctx.measureText(text).width;
+    const pillW = Math.max(310, Math.ceil(textW + 22));
+
     ctx.fillStyle = cfg.COLORS.hudPlate;
     ctx.beginPath();
     if (ctx.roundRect) {
-      ctx.roundRect(12, cfg.CANVAS_HEIGHT - 30, 310, 20, 6);
+      ctx.roundRect(12, cfg.CANVAS_HEIGHT - 30, pillW, 20, 6);
     } else {
-      ctx.rect(12, cfg.CANVAS_HEIGHT - 30, 310, 20);
+      ctx.rect(12, cfg.CANVAS_HEIGHT - 30, pillW, 20);
     }
     ctx.fill();
 
-    ctx.font = '11px ui-monospace, Consolas, monospace';
     ctx.fillStyle = cfg.COLORS.textLight;
     ctx.textAlign = "left";
     ctx.textBaseline = "middle";
-    ctx.fillText(
-      `800×600 @ ${this.dpr.toFixed(1)}x DPR  •  ${surfaceLabel}  •  ${this.car.getSpeedKmh()} km/h`,
-      22,
-      cfg.CANVAS_HEIGHT - 20
-    );
+    ctx.fillText(text, 22, cfg.CANVAS_HEIGHT - 20);
     ctx.restore();
   }
 };
