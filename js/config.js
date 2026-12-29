@@ -103,7 +103,173 @@ window.IceCircuit.Config = {
         { type: "patrol", frac: 0.55, span: 0.055, side: -16, speed: 1.45, phase: 1.2, radius: 12 },
         { type: "sweeper", frac: 0.80, speed: 2.05, phase: 2.3, radius: 13 }
       ]
+    },
+    3: {
+      id: 3,
+      name: "Advanced Ice Racing",
+      roadWidth: 84,
+      curbWidth: 10,
+      targetLaps: 3,
+      noTimer: false,
+      timeLimit: 85,
+      speedScale: 1.1,
+      dynamicSurfaces: true,
+      showGuideArrows: false,
+      controlPoints: [
+        { x: 245, y: 486 },
+        { x: 405, y: 492 },
+        { x: 575, y: 484 },
+        { x: 682, y: 428 },
+        { x: 680, y: 318 },
+        { x: 590, y: 274 },
+        { x: 668, y: 196 },
+        { x: 615, y: 112 },
+        { x: 485, y: 118 },
+        { x: 408, y: 204 },
+        { x: 312, y: 124 },
+        { x: 185, y: 118 },
+        { x: 110, y: 182 },
+        { x: 148, y: 292 },
+        { x: 108, y: 392 },
+        { x: 158, y: 468 }
+      ],
+      surfaces: [
+        // Changing ice surface zones shift conditions mid-race!
+        { type: "black_ice", cycle: ["black_ice", "slush", "frosted"], cyclePeriod: 9, frac: 0.18, side: 2, rx: 48, ry: 25 },
+        { type: "slush", cycle: ["slush", "black_ice", "powder"], cyclePeriod: 11, frac: 0.34, side: -4, rx: 44, ry: 23 },
+        { type: "black_ice", cycle: ["black_ice", "powder", "black_ice"], cyclePeriod: 8.5, frac: 0.50, side: 0, rx: 48, ry: 25 },
+        { type: "powder", cycle: ["powder", "slush", "black_ice"], cyclePeriod: 10, frac: 0.66, side: 6, rx: 44, ry: 22 },
+        { type: "frosted", cycle: ["frosted", "ice", "black_ice"], cyclePeriod: 12, frac: 0.82, side: -3, rx: 46, ry: 24 },
+        { type: "frosted", frac: 0.02, side: 0, rx: 44, ry: 26 }
+      ],
+      obstacles: [
+        { type: "sweeper", frac: 0.24, speed: 2.1, phase: 0.2, radius: 13 },
+        { type: "patrol", frac: 0.44, span: 0.06, side: 14, speed: 1.7, phase: 0.9, radius: 12 },
+        { type: "sweeper", frac: 0.62, speed: 2.35, phase: 1.8, radius: 13 },
+        { type: "patrol", frac: 0.84, span: 0.055, side: -14, speed: 1.85, phase: 2.6, radius: 12 }
+      ]
+    },
+    4: {
+      id: 4,
+      name: "Professional Racing",
+      roadWidth: 78,
+      curbWidth: 10,
+      targetLaps: 3,
+      noTimer: false,
+      timeLimit: 92,
+      speedScale: 1.18,
+      dynamicSurfaces: true,
+      showGuideArrows: false,
+      controlPoints: [
+        { x: 250, y: 490 },
+        { x: 410, y: 492 },
+        { x: 585, y: 484 },
+        { x: 690, y: 432 },
+        { x: 678, y: 344 },
+        { x: 562, y: 304 },
+        { x: 668, y: 228 },
+        { x: 670, y: 126 },
+        { x: 545, y: 106 },
+        { x: 448, y: 176 },
+        { x: 382, y: 108 },
+        { x: 252, y: 112 },
+        { x: 146, y: 148 },
+        { x: 108, y: 242 },
+        { x: 204, y: 308 },
+        { x: 108, y: 382 },
+        { x: 146, y: 468 }
+      ],
+      surfaces: [
+        { type: "black_ice", cycle: ["black_ice", "slush"], cyclePeriod: 7.5, frac: 0.16, side: 0, rx: 46, ry: 23 },
+        { type: "slush", cycle: ["slush", "black_ice", "powder"], cyclePeriod: 8.5, frac: 0.29, side: -4, rx: 42, ry: 21 },
+        { type: "black_ice", frac: 0.41, side: 4, rx: 46, ry: 23 },
+        { type: "powder", cycle: ["powder", "black_ice"], cyclePeriod: 8, frac: 0.54, side: -8, rx: 42, ry: 21 },
+        { type: "black_ice", cycle: ["black_ice", "frosted", "slush"], cyclePeriod: 9.5, frac: 0.67, side: 2, rx: 44, ry: 22 },
+        { type: "slush", frac: 0.79, side: -6, rx: 42, ry: 21 },
+        { type: "black_ice", frac: 0.89, side: 3, rx: 44, ry: 22 },
+        { type: "frosted", frac: 0.02, side: 0, rx: 42, ry: 24 }
+      ],
+      obstacles: [
+        { type: "sweeper", frac: 0.19, speed: 2.4, phase: 0.0, radius: 13 },
+        { type: "patrol", frac: 0.33, span: 0.06, side: -14, speed: 2.0, phase: 0.7, radius: 12 },
+        { type: "sweeper", frac: 0.48, speed: 2.6, phase: 1.5, radius: 13 },
+        { type: "patrol", frac: 0.63, span: 0.065, side: 13, speed: 2.1, phase: 2.1, radius: 12 },
+        { type: "sweeper", frac: 0.81, speed: 2.75, phase: 3.1, radius: 13 }
+      ]
+    },
+    5: {
+      id: 5,
+      name: "Final Championship",
+      roadWidth: 74,
+      curbWidth: 10,
+      targetLaps: 4,
+      noTimer: false,
+      timeLimit: 118,
+      speedScale: 1.25,
+      dynamicSurfaces: true,
+      isChampionship: true,
+      showGuideArrows: false,
+      controlPoints: [
+        { x: 255, y: 494 },
+        { x: 420, y: 494 },
+        { x: 602, y: 486 },
+        { x: 696, y: 432 },
+        { x: 678, y: 344 },
+        { x: 548, y: 312 },
+        { x: 682, y: 242 },
+        { x: 684, y: 124 },
+        { x: 562, y: 98 },
+        { x: 472, y: 178 },
+        { x: 400, y: 98 },
+        { x: 298, y: 162 },
+        { x: 204, y: 104 },
+        { x: 106, y: 146 },
+        { x: 106, y: 248 },
+        { x: 222, y: 312 },
+        { x: 104, y: 378 },
+        { x: 134, y: 470 }
+      ],
+      surfaces: [
+        { type: "black_ice", cycle: ["black_ice", "slush"], cyclePeriod: 6.5, frac: 0.14, side: 0, rx: 46, ry: 22 },
+        { type: "black_ice", frac: 0.25, side: 4, rx: 44, ry: 21 },
+        { type: "slush", cycle: ["slush", "black_ice", "powder"], cyclePeriod: 7, frac: 0.36, side: -4, rx: 42, ry: 21 },
+        { type: "black_ice", cycle: ["black_ice", "powder"], cyclePeriod: 6.8, frac: 0.47, side: 2, rx: 44, ry: 21 },
+        { type: "frosted", cycle: ["frosted", "black_ice"], cyclePeriod: 8, frac: 0.57, side: 0, rx: 40, ry: 20 },
+        { type: "slush", cycle: ["slush", "black_ice"], cyclePeriod: 7.2, frac: 0.68, side: -4, rx: 42, ry: 21 },
+        { type: "black_ice", frac: 0.78, side: 4, rx: 44, ry: 21 },
+        { type: "powder", cycle: ["powder", "slush", "black_ice"], cyclePeriod: 7.5, frac: 0.88, side: -6, rx: 42, ry: 21 },
+        { type: "frosted", frac: 0.02, side: 0, rx: 42, ry: 23 }
+      ],
+      obstacles: [
+        { type: "sweeper", frac: 0.17, speed: 2.65, phase: 0.0, radius: 13 },
+        { type: "patrol", frac: 0.29, span: 0.06, side: 12, speed: 2.2, phase: 0.8, radius: 12 },
+        { type: "sweeper", frac: 0.42, speed: 2.9, phase: 1.4, radius: 13 },
+        { type: "patrol", frac: 0.55, span: 0.06, side: -12, speed: 2.35, phase: 2.0, radius: 12 },
+        { type: "sweeper", frac: 0.69, speed: 3.05, phase: 2.7, radius: 13 },
+        { type: "patrol", frac: 0.84, span: 0.055, side: 12, speed: 2.45, phase: 3.6, radius: 12 }
+      ]
     }
+  },
+
+  // Phase 18 — Advanced Traction Control System (toggleable with T key)
+  TRACTION_CONTROL: {
+    SLIP_THRESHOLD: 0.26,
+    LATERAL_ASSIST: 1.85,
+    COUNTER_STEER_DAMP: 0.72,
+    BLACK_ICE_STABILITY: 1.45,
+    PRO_DRIFT_CHARGE_MULT: 1.28,
+    PRO_SCORE_MULT: 1.25
+  },
+
+  // Phase 19 — Live Score System
+  SCORING: {
+    CHECKPOINT: 250,
+    LAP: 1000,
+    DRIFT_BOOST: 150,
+    FINISH: 2000,
+    CHAMPIONSHIP_BONUS: 5000,
+    TIME_BONUS_PER_SEC: 25,
+    OBSTACLE_PENALTY: 150
   },
 
   // Surface traction profiles (controls grip, sliding, acceleration, drag & visuals)

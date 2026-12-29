@@ -82,6 +82,9 @@ window.IceCircuit.InputHandler = class InputHandler {
       case " ":
         this.controls.brake = true;
         break;
+      case "t":
+        if (!event.repeat) this.handlers.onToggleTCS?.();
+        break;
       case "r":
         if (!event.repeat) this.handlers.onReset?.();
         break;

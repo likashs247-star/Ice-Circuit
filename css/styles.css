@@ -200,6 +200,53 @@ body {
   color: var(--text-primary);
 }
 
+.panel-menu {
+  max-width: 520px;
+}
+
+.level-grid {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 0.45rem;
+  margin: 0 0 1.15rem;
+}
+
+.btn-level {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 0.55rem 0.35rem;
+  gap: 0.12rem;
+  font-size: 0.72rem;
+}
+
+.btn-level strong {
+  font-family: var(--font-mono);
+  font-size: 0.88rem;
+  letter-spacing: 0.04em;
+}
+
+.btn-level span {
+  opacity: 0.85;
+  font-size: 0.68rem;
+}
+
+.btn-champ {
+  border-color: rgba(255, 214, 102, 0.52);
+  color: #ffe699;
+}
+
+.btn-tcs.is-on {
+  border-color: rgba(86, 227, 159, 0.65);
+  color: #8cf2c0;
+}
+
+.btn-tcs.is-off {
+  border-color: rgba(255, 209, 102, 0.6);
+  color: #ffd166;
+}
+
 .panel h2 {
   font-size: clamp(1.3rem, 3vw, 1.6rem);
 }

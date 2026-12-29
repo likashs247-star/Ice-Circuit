@@ -61,14 +61,18 @@ window.IceCircuit.Track = class Track {
   _createCheckpoints() {
     const n = this.points.length;
     const fractions = [0.25, 0.5, 0.75];
-    return fractions.map((frac) => {
+    return fractions.map((frac, order) => {
       const idx = (this.startIndex + Math.floor(n * frac)) % n;
       const p = this.points[idx];
       return {
+        index: order,
         x: p.x,
         y: p.y,
         tx: p.tx,
         ty: p.ty,
+        nx: p.nx,
+        ny: p.ny,
+        angle: Math.atan2(p.ty, p.tx),
         radius: this.roadHalfWidth + 28
       };
     });
@@ -164,6 +168,9 @@ window.IceCircuit.Track = class Track {
       const p = this.points[Math.floor(item.frac * n)];
       return {
         type: item.type,
+        baseType: item.type,
+        cycle: Array.isArray(item.cycle) && item.cycle.length > 1 ? item.cycle : null,
+        cyclePeriod: item.cyclePeriod || 9,
         x: p.x + p.nx * item.side,
         y: p.y + p.ny * item.side,
         angle: Math.atan2(p.ty, p.tx),
@@ -175,13 +182,124 @@ window.IceCircuit.Track = class Track {
   }
 
   /**
-   * Draws the pre-baked track & snowy scenery plus lightweight animated accents.
+   * Advances changing ice surface zones on advanced levels (Levels 3–5).
    */
-  draw(ctx, elapsed, isFinalLap = false) {
+  updateSurfaces(elapsed) {
+    for (const z of this.surfaceZones) {
+      if (!z.cycle) continue;
+      const idx = Math.floor((elapsed + z.phase) / z.cyclePeriod) % z.cycle.length;
+      z.type = z.cycle[idx];
+    }
+  }
+
+  /**
+   * Draws the pre-baked track & snowy scenery plus dynamic surfaces & accents.
+   */
+  draw(ctx, elapsed, isFinalLap = false, nextCheckpoint = 0, passedAllCheckpoints = false) {
     const { CANVAS_WIDTH: w, CANVAS_HEIGHT: h } = this.cfg;
     ctx.drawImage(this._cacheCanvas, 0, 0, w, h);
+    this._drawSurfaceZones(ctx, true);
+    this._drawCheckpoints(ctx, elapsed, nextCheckpoint, passedAllCheckpoints);
     this._drawAnimatedLamps(ctx, elapsed);
     this._drawStartGantryLights(ctx, elapsed, isFinalLap);
+  }
+
+  _drawCheckpoints(ctx, elapsed, nextCheckpoint, passedAllCheckpoints) {
+    if (!this.checkpoints || !this.checkpoints.length) return;
+    const pulse = 0.55 + 0.45 * Math.sin(elapsed * 5.2);
+
+    ctx.save();
+    for (let i = 0; i < this.checkpoints.length; i++) {
+      const cp = this.checkpoints[i];
+      const isCompleted = passedAllCheckpoints || i < nextCheckpoint;
+      const isNext = !passedAllCheckpoints && i === nextCheckpoint;
+
+      ctx.save();
+      ctx.translate(cp.x, cp.y);
+      ctx.rotate(cp.angle);
+
+      const halfRoad = this.roadHalfWidth - 2;
+
+      if (isNext) {
+        // Active pulsing cyan checkpoint strip across the road
+        ctx.fillStyle = `rgba(92, 225, 255, ${(0.18 + pulse * 0.16).toFixed(3)})`;
+        ctx.fillRect(-7, -halfRoad, 14, halfRoad * 2);
+
+        ctx.strokeStyle = `rgba(157, 240, 255, ${(0.72 + pulse * 0.25).toFixed(3)})`;
+        ctx.lineWidth = 2.4;
+        ctx.setLineDash([7, 5]);
+        ctx.beginPath();
+        ctx.moveTo(0, -halfRoad);
+        ctx.lineTo(0, halfRoad);
+        ctx.stroke();
+        ctx.setLineDash([]);
+      } else if (isCompleted) {
+        // Subtle green cleared strip
+        ctx.strokeStyle = "rgba(86, 227, 159, 0.55)";
+        ctx.lineWidth = 2;
+        ctx.setLineDash([6, 6]);
+        ctx.beginPath();
+        ctx.moveTo(0, -halfRoad);
+        ctx.lineTo(0, halfRoad);
+        ctx.stroke();
+        ctx.setLineDash([]);
+      } else {
+        // Quiet frost marker strip for upcoming checkpoints
+        ctx.strokeStyle = "rgba(255, 255, 255, 0.34)";
+        ctx.lineWidth = 1.6;
+        ctx.setLineDash([5, 7]);
+        ctx.beginPath();
+        ctx.moveTo(0, -halfRoad);
+        ctx.lineTo(0, halfRoad);
+        ctx.stroke();
+        ctx.setLineDash([]);
+      }
+
+      // Gate pylons on both edges of the road
+      for (const side of [-1, 1]) {
+        const py = side * (this.boundaryHalfWidth + 1);
+        ctx.fillStyle = "#163b5a";
+        ctx.beginPath();
+        ctx.arc(0, py, isNext ? 6.5 : 5, 0, Math.PI * 2);
+        ctx.fill();
+
+        if (isNext) {
+          ctx.fillStyle = `rgba(92, 225, 255, ${(0.35 + pulse * 0.45).toFixed(3)})`;
+          ctx.beginPath();
+          ctx.arc(0, py, 9.5, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        ctx.fillStyle = isCompleted ? "#56e39f" : isNext ? "#9df0ff" : "#8eb4c9";
+        ctx.beginPath();
+        ctx.arc(0, py, 3, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      ctx.restore();
+
+      // Tiny upright CP label next to the active gate so it's easy to spot
+      if (isNext) {
+        const lx = cp.x + cp.nx * (this.boundaryHalfWidth + 16);
+        const ly = cp.y + cp.ny * (this.boundaryHalfWidth + 16);
+        ctx.save();
+        ctx.fillStyle = "rgba(8, 28, 46, 0.85)";
+        ctx.beginPath();
+        if (ctx.roundRect) {
+          ctx.roundRect(lx - 18, ly - 8, 36, 16, 5);
+        } else {
+          ctx.rect(lx - 18, ly - 8, 36, 16);
+        }
+        ctx.fill();
+        ctx.font = 'bold 9px ui-monospace, Consolas, monospace';
+        ctx.fillStyle = "#9df0ff";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(`CP ${i + 1}`, lx, ly);
+        ctx.restore();
+      }
+    }
+    ctx.restore();
   }
 
   _sampleClosedSpline(ctrl, totalSamples) {
@@ -275,9 +393,9 @@ window.IceCircuit.Track = class Track {
     // 3. Striped road boundaries (curbs) & subtle guard posts
     this._drawCurbs(ctx);
 
-    // 4. Icy road surface, gloss streaks, frost cracks & special surface zones
+    // 4. Icy road surface, gloss streaks, frost cracks & static special surface zones
     this._drawIcyRoad(ctx);
-    this._drawSurfaceZones(ctx);
+    this._drawSurfaceZones(ctx, false);
     if (this.showGuideArrows) {
       this._drawGuideArrows(ctx);
     }
@@ -560,9 +678,11 @@ window.IceCircuit.Track = class Track {
     ctx.restore();
   }
 
-  _drawSurfaceZones(ctx) {
+  _drawSurfaceZones(ctx, dynamicOnly = false) {
     ctx.save();
     for (const z of this.surfaceZones) {
+      const isDynamic = !!z.cycle;
+      if (dynamicOnly ? !isDynamic : isDynamic) continue;
       ctx.save();
       ctx.translate(z.x, z.y);
       ctx.rotate(z.angle);

@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="description" content="Ice Circuit — a sliding ice racing game built with HTML, CSS, and JavaScript.">
+  <meta name="description" content="Ice Circuit — a 5-level sliding ice racing championship built with HTML, CSS, and JavaScript.">
   <title>Ice Circuit</title>
   <link rel="stylesheet" href="css/styles.css">
 </head>
@@ -16,12 +16,16 @@
       </div>
       <div class="hud" id="hud" aria-live="polite">
         <div class="hud-item">
-          <span class="hud-label">STATUS</span>
-          <span class="hud-value" id="hud-status">MENU</span>
-        </div>
-        <div class="hud-item">
           <span class="hud-label">LAP</span>
           <span class="hud-value" id="hud-lap">1/2</span>
+        </div>
+        <div class="hud-item">
+          <span class="hud-label">SCORE</span>
+          <span class="hud-value" id="hud-score">0</span>
+        </div>
+        <div class="hud-item">
+          <span class="hud-label">TIMER</span>
+          <span class="hud-value" id="hud-timer">00:00</span>
         </div>
         <div class="hud-item">
           <span class="hud-label">SPEED</span>
@@ -38,16 +42,32 @@
 
         <!-- Start / Menu Overlay -->
         <section class="overlay" id="overlay-menu" aria-label="Main Menu">
-          <div class="panel">
-            <p class="eyebrow">SELECT TRACK &middot; ICE CIRCUIT</p>
+          <div class="panel panel-menu">
+            <p class="eyebrow">5-LEVEL CHAMPIONSHIP &middot; ICE CIRCUIT</p>
             <h1>ICE CIRCUIT</h1>
             <p class="subtitle">
-              Start on Level 1 to learn smoothly with no timer, or jump into
-              Level 2 Ice Challenge with slippery turns and a 75s countdown clock.
+              Choose a stage from relaxed beginner oval to the Final Championship.
+              Toggle Traction Control (<kbd>T</kbd>) anytime for stability or +25% Pro drift points.
             </p>
+            <div class="level-grid">
+              <button class="btn btn-level btn-primary" data-level="1" id="btn-start" type="button">
+                <strong>L1</strong><span>Basic</span>
+              </button>
+              <button class="btn btn-level btn-secondary" data-level="2" id="btn-start-l2" type="button">
+                <strong>L2</strong><span>Challenge</span>
+              </button>
+              <button class="btn btn-level btn-secondary" data-level="3" id="btn-start-l3" type="button">
+                <strong>L3</strong><span>Advanced</span>
+              </button>
+              <button class="btn btn-level btn-secondary" data-level="4" id="btn-start-l4" type="button">
+                <strong>L4</strong><span>Pro Race</span>
+              </button>
+              <button class="btn btn-level btn-secondary btn-champ" data-level="5" id="btn-start-l5" type="button">
+                <strong>L5</strong><span>Finals</span>
+              </button>
+            </div>
             <div class="actions">
-              <button class="btn btn-primary" id="btn-start" type="button">Level 1 &middot; Basic</button>
-              <button class="btn btn-secondary" id="btn-start-l2" type="button">Level 2 &middot; Challenge</button>
+              <button class="btn btn-primary hidden" id="btn-continue" type="button">Continue Saved</button>
             </div>
           </div>
         </section>
@@ -68,14 +88,14 @@
         <section class="overlay hidden" id="overlay-complete" aria-label="Level Complete">
           <div class="panel panel-win">
             <p class="eyebrow eyebrow-win" id="win-eyebrow">LEVEL 1 COMPLETE</p>
-            <h2 class="win-title">YOU WIN!</h2>
+            <h2 class="win-title" id="win-title">YOU WIN!</h2>
             <p class="subtitle" id="win-subtitle">
               You crossed the finish line and completed Basic Ice Racing.
             </p>
             <div class="win-stats" id="win-stats">
               <div class="win-stat">
-                <span class="win-stat-label">LAPS</span>
-                <span class="win-stat-value" id="win-laps">2/2</span>
+                <span class="win-stat-label">SCORE</span>
+                <span class="win-stat-value" id="win-score">0</span>
               </div>
               <div class="win-stat">
                 <span class="win-stat-label">TOP SPEED</span>
@@ -105,7 +125,7 @@
             <h2 class="timeout-title">Challenge Failed</h2>
             <p class="subtitle">
               The countdown clock hit 00:00 before you crossed the finish line.
-              Watch the black-ice turns and try again!
+              Watch the shifting ice surfaces and try again!
             </p>
             <div class="actions">
               <button class="btn btn-primary" id="btn-retry" type="button">Try Again</button>
@@ -119,11 +139,13 @@
         <div class="control-hints">
           <span><kbd>W</kbd>/<kbd>↑</kbd> Gas</span>
           <span><kbd>S</kbd>/<kbd>↓</kbd> Reverse</span>
-          <span><kbd>A</kbd>/<kbd>D</kbd> or <kbd>←</kbd>/<kbd>→</kbd> Steer</span>
+          <span><kbd>A</kbd>/<kbd>D</kbd> Steer</span>
           <span><kbd>Shift</kbd> Boost</span>
-          <span><kbd>Space</kbd> Drift / Brake</span>
+          <span><kbd>Space</kbd> Drift</span>
+          <span><kbd>T</kbd> TCS</span>
         </div>
         <div class="control-buttons">
+          <button class="btn btn-small btn-tcs is-on" id="btn-tcs" type="button">TCS: ON</button>
           <button class="btn btn-small btn-brake" id="btn-brake" type="button" disabled>Drift / Brake</button>
           <button class="btn btn-small btn-boost" id="btn-boost" type="button" disabled>Boost</button>
           <button class="btn btn-small" id="btn-reset" type="button" disabled>Reset</button>

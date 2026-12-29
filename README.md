@@ -146,6 +146,24 @@ Ice Circuit/
 - [x] Added brief red impact flash and floating **`HIT! -60% SPD`** callout on collision
 - [x] Added live **`HITS`** stat card to the **`YOU WIN!`** summary panel alongside `LAPS`, `TOP SPEED`, and `DRIFTS`
 
+## Phase 16 — Checkpoint System Checklist
+
+- [x] Added visible **checkpoint gates** (`CP 1`, `CP 2`, `CP 3`) directly along both tracks in `js/track.js`
+- [x] Active next checkpoint pulses **cyan** with a glowing strip and label; cleared gates turn **emerald green**; upcoming gates stay subtle frost
+- [x] Added floating **`CHECKPOINT X/3`** callout and radial cyan/green spark burst on pass
+- [x] Added live **`CP X/3`** progress counter inside the top-right HUD badge
+- [x] Automatically **saves player progress to `localStorage`** at each checkpoint (level, lap, checkpoint, car position, timer, and run stats)
+- [x] Pressing **`R` / Reset** respawns directly at the **last reached checkpoint** instead of restarting from the beginning
+- [x] Added **`Continue L# · CP #`** button on the Main Menu to resume saved checkpoint progress (auto-cleared on level completion or timeout)
+
+## Phases 17–21 — Full Championship Checklist
+
+- [x] **Phase 17 — Level 3 (Advanced Ice Racing)**: narrower `84px` track, `speedScale: 1.1`, `85s` timer, 4 moving obstacles, and **changing ice surfaces** cycling mid-race
+- [x] **Phase 18 — Advanced Traction Control (`TCS`)**: toggleable with **`T`** key or **TCS** button — assists grip & ABS braking when ON, or boosts drift charge & score (`+25%`) when OFF (Pro mode)
+- [x] **Phase 19 — HUD & Score System**: live **`LAP`**, **`SCORE`**, **`TIMER`**, and **`SPEED`** HUD (`+250` checkpoint, `+1000` lap, `+150` drift boost, `+2000` finish, `+25/s` time bonus, `-150` hit penalty)
+- [x] **Phase 20 — Level 4 (Professional Racing)**: technical `78px` chicane circuit, `speedScale: 1.18`, `92s` timer, shifting ice zones, and 5 advanced moving obstacles
+- [x] **Phase 21 — Level 5 (Final Championship)**: demanding `74px` grand prix circuit, `4` laps, `speedScale: 1.25`, `118s` timer, 6 moving blockers, dense shifting surfaces, and **`CHAMPION!`** finish celebration (`+5000` bonus)
+
 ## Running Locally
 
 Open `index.html` directly in a browser, or serve the folder with any static server:

@@ -21,6 +21,8 @@ window.IceCircuit.Car = class Car {
     this.surface = "ice";
     this.slipAmount = 0; // 0 (full grip) .. 1 (heavy slide)
     this.tractionRatio = 1; // 1 (gripped) .. 0 (slipping)
+    this.tcsActive = false; // true when Advanced Traction Control is intervening
+    this.justTriggeredDriftBoost = false;
 
     // Drifting & mini-turbo state
     this.driftCharge = 0; // 0 .. 1
@@ -92,16 +94,20 @@ window.IceCircuit.Car = class Car {
   }
 
   /**
-   * Advances smooth car steering, throttle/reverse, braking, controlled drifting, and FX.
+   * Advances smooth car steering, throttle/reverse, braking, controlled drifting,
+   * Phase 18 Advanced Traction Control (TCS), and FX.
    */
-  update(dt, controls, active, surface = "ice") {
+  update(dt, controls, active, surface = "ice", tcsEnabled = true, speedScale = 1.0) {
     const carCfg = this.cfg.CAR;
     const driftCfg = this.cfg.DRIFT;
+    const tcsCfg = this.cfg.TRACTION_CONTROL;
     const surf = this.cfg.SURFACES[surface] || this.cfg.SURFACES.ice;
 
     this._idlePhase += dt;
     this.surface = surface;
     this.isOffRoad = surface === "snow" || surface === "powder";
+    this.tcsActive = false;
+    this.justTriggeredDriftBoost = false;
 
     if (this.driftTurboTimer > 0) {
       this.driftTurboTimer = Math.max(0, this.driftTurboTimer - dt);
@@ -129,6 +135,7 @@ window.IceCircuit.Car = class Car {
         if (this.driftCharge >= driftCfg.MIN_CHARGE_FOR_BOOST) {
           this.driftTurboTimer = driftCfg.MINI_TURBO_DURATION * (0.65 + 0.55 * this.driftCharge);
           this.driftPopTimer = 0.85;
+          this.justTriggeredDriftBoost = true;
         }
         this.driftCharge = 0;
         this.driftDirection = 0;
@@ -156,18 +163,22 @@ window.IceCircuit.Car = class Car {
       let lat = this.vx * rx + this.vy * ry;
 
       const turboActive = this.driftTurboTimer > 0;
-      const baseMax = wantBoost ? carCfg.BOOST_MAX_SPEED : carCfg.MAX_SPEED;
+      const baseMax = (wantBoost ? carCfg.BOOST_MAX_SPEED : carCfg.MAX_SPEED) * speedScale;
       const maxSpeed =
         baseMax * surf.maxSpeedFactor + (turboActive ? driftCfg.MINI_TURBO_SPEED_BONUS : 0);
 
       // 2. Throttle, reverse, controlled drift glide, or straight braking
       let brakingActive = false;
-      const traction = surf.throttleTraction;
+      // TCS slightly improves launch grip on slippery surfaces
+      const traction = tcsEnabled
+        ? Math.min(1, surf.throttleTraction + (surface === "black_ice" ? 0.16 : 0.08))
+        : surf.throttleTraction;
 
       if (wantSpace && !activeDrift) {
-        // Straight-line progressive braking to a clean stop
+        // Straight-line progressive braking (ABS stability when TCS is enabled)
         brakingActive = true;
-        const brakePower = carCfg.BRAKE_DECEL * (surface === "black_ice" ? 0.58 : 1.0);
+        const absBonus = tcsEnabled && surface === "black_ice" ? 1.28 : 1.0;
+        const brakePower = carCfg.BRAKE_DECEL * (surface === "black_ice" ? 0.58 : 1.0) * absBonus;
         if (Math.abs(fwd) > 0) {
           const drop = brakePower * dt;
           fwd = Math.abs(fwd) <= drop ? 0 : fwd - Math.sign(fwd) * drop;
@@ -175,15 +186,15 @@ window.IceCircuit.Car = class Car {
       } else if (activeDrift) {
         // Controlled drift: maintain smooth forward momentum around the bend
         if (wantForward || wantBoost) {
-          const driftAccel = (wantBoost ? carCfg.BOOST_ACCEL : carCfg.ACCELERATION) * 0.65 * traction;
+          const driftAccel = (wantBoost ? carCfg.BOOST_ACCEL : carCfg.ACCELERATION) * speedScale * 0.65 * traction;
           fwd += driftAccel * dt;
         } else {
           fwd *= Math.max(0, 1 - driftCfg.SPEED_RETAIN_DRAG * dt);
         }
       } else if (wantForward || turboActive) {
         const accel = turboActive
-          ? driftCfg.MINI_TURBO_ACCEL
-          : (wantBoost ? carCfg.BOOST_ACCEL : carCfg.ACCELERATION) * traction;
+          ? driftCfg.MINI_TURBO_ACCEL * speedScale
+          : (wantBoost ? carCfg.BOOST_ACCEL : carCfg.ACCELERATION) * speedScale * traction;
         if (fwd < -8) {
           fwd += carCfg.BRAKE_DECEL * Math.max(0.55, traction) * dt;
           brakingActive = true;
@@ -242,10 +253,17 @@ window.IceCircuit.Car = class Car {
           dt;
       }
 
-      // 4. Ice traction lateral grip — lower grip lets the tail slide smoothly!
-      const effectiveLateralGrip = activeDrift
+      // 4. Ice traction lateral grip + Phase 18 Advanced Traction Control (TCS)
+      let effectiveLateralGrip = activeDrift
         ? surf.lateralGrip * driftCfg.GRIP_MULT
         : surf.lateralGrip;
+
+      const preSlip = this.speed > 40 ? Math.min(1, Math.abs(lat) / 100) : 0;
+      if (tcsEnabled && !activeDrift && (preSlip > tcsCfg.SLIP_THRESHOLD || surface === "black_ice")) {
+        const stability = surface === "black_ice" ? tcsCfg.BLACK_ICE_STABILITY : tcsCfg.LATERAL_ASSIST;
+        effectiveLateralGrip *= stability;
+        this.tcsActive = preSlip > tcsCfg.SLIP_THRESHOLD * 0.85;
+      }
 
       const nfx = Math.cos(this.angle);
       const nfy = Math.sin(this.angle);
@@ -268,13 +286,14 @@ window.IceCircuit.Car = class Car {
 
       // Compute slip & traction values
       const rawSlip = this.speed > 35 ? Math.min(1, Math.abs(newLat) / 110) : 0;
-      const blackIceOffset = surface === "black_ice" && this.speed > 40 ? 0.28 : 0;
+      const blackIceOffset = surface === "black_ice" && this.speed > 40 ? (tcsEnabled ? 0.18 : 0.28) : 0;
       this.slipAmount = Math.min(1, Math.max(rawSlip, blackIceOffset));
       this.tractionRatio += ((1 - this.slipAmount) - this.tractionRatio) * Math.min(1, 10 * dt);
 
-      // Charge the drift boost meter during controlled slides
+      // Charge the drift boost meter during controlled slides (faster in Pro / TCS OFF mode!)
       if (activeDrift && this.speed > driftCfg.MIN_SPEED) {
-        const slideBonus = 0.6 + this.slipAmount * 0.7;
+        const proMult = tcsEnabled ? 1.0 : tcsCfg.PRO_DRIFT_CHARGE_MULT;
+        const slideBonus = (0.6 + this.slipAmount * 0.7) * proMult;
         this.driftCharge = Math.min(1, this.driftCharge + driftCfg.CHARGE_RATE * slideBonus * dt);
       }
 

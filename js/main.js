@@ -5,8 +5,9 @@
   const { Game, InputHandler, Config } = window.IceCircuit;
 
   const canvas = document.getElementById("game-canvas");
-  const hudStatus = document.getElementById("hud-status");
   const hudLap = document.getElementById("hud-lap");
+  const hudScore = document.getElementById("hud-score");
+  const hudTimer = document.getElementById("hud-timer");
   const hudSpeed = document.getElementById("hud-speed");
 
   const overlayMenu = document.getElementById("overlay-menu");
@@ -14,8 +15,8 @@
   const overlayComplete = document.getElementById("overlay-complete");
   const overlayTimeout = document.getElementById("overlay-timeout");
 
-  const btnStart = document.getElementById("btn-start");
-  const btnStartL2 = document.getElementById("btn-start-l2");
+  const btnContinue = document.getElementById("btn-continue");
+  const levelButtons = Array.from(document.querySelectorAll("[data-level]"));
   const btnResume = document.getElementById("btn-resume");
   const btnMenu = document.getElementById("btn-menu");
   const btnReplay = document.getElementById("btn-replay");
@@ -23,20 +24,22 @@
   const btnCompleteMenu = document.getElementById("btn-complete-menu");
   const btnRetry = document.getElementById("btn-retry");
   const btnTimeoutMenu = document.getElementById("btn-timeout-menu");
+  const btnTcs = document.getElementById("btn-tcs");
   const btnReset = document.getElementById("btn-reset");
   const btnPause = document.getElementById("btn-pause");
   const btnBrake = document.getElementById("btn-brake");
   const btnBoost = document.getElementById("btn-boost");
 
   const winEyebrow = document.getElementById("win-eyebrow");
+  const winTitle = document.getElementById("win-title");
   const winSubtitle = document.getElementById("win-subtitle");
-  const winLaps = document.getElementById("win-laps");
+  const winScore = document.getElementById("win-score");
   const winSpeed = document.getElementById("win-speed");
   const winDrifts = document.getElementById("win-drifts");
   const winHits = document.getElementById("win-hits");
 
   function formatTime(seconds) {
-    const clamped = Math.max(0, Math.ceil(seconds));
+    const clamped = Math.max(0, Math.floor(seconds));
     const mins = Math.floor(clamped / 60);
     const secs = clamped % 60;
     return `${String(mins).padStart(2, "0")}:${String(secs).padStart(2, "0")}`;
@@ -47,9 +50,14 @@
       state,
       level,
       levelName,
+      isChampionship,
       hasNextLevel,
+      savedProgress,
       noTimer,
       timeRemaining,
+      raceTime,
+      score,
+      tcsEnabled,
       lap,
       targetLaps,
       speedKmh,
@@ -58,16 +66,34 @@
       obstacleHits
     } = snapshot;
 
-    hudStatus.textContent = state;
     hudLap.textContent = `${lap}/${targetLaps}`;
+    hudScore.textContent = score.toLocaleString();
+    hudTimer.textContent = noTimer ? formatTime(raceTime) : formatTime(Math.ceil(timeRemaining));
     hudSpeed.textContent = `${speedKmh} km/h`;
 
+    btnTcs.textContent = tcsEnabled ? "TCS: ON" : "TCS: OFF";
+    btnTcs.classList.toggle("is-on", tcsEnabled);
+    btnTcs.classList.toggle("is-off", !tcsEnabled);
+
+    if (savedProgress) {
+      const cpNum = savedProgress.checkpointNumber || savedProgress.nextCheckpoint || 1;
+      btnContinue.textContent = `Continue L${savedProgress.levelId} · CP ${cpNum}`;
+      btnContinue.classList.remove("hidden");
+    } else {
+      btnContinue.classList.add("hidden");
+    }
+
     if (state === Config.STATES.COMPLETE) {
-      winEyebrow.textContent = `LEVEL ${level} COMPLETE`;
+      winEyebrow.textContent = isChampionship
+        ? "FINAL CHAMPIONSHIP COMPLETE"
+        : `LEVEL ${level} COMPLETE`;
+      winTitle.textContent = isChampionship ? "CHAMPION!" : "YOU WIN!";
       winSubtitle.textContent = noTimer
         ? `You crossed the finish line and completed ${levelName}!`
-        : `You beat the clock with ${formatTime(timeRemaining)} remaining on ${levelName}!`;
-      winLaps.textContent = `${targetLaps}/${targetLaps}`;
+        : isChampionship
+          ? `You conquered the Final Championship with ${formatTime(Math.ceil(timeRemaining))} left!`
+          : `You beat the clock with ${formatTime(Math.ceil(timeRemaining))} remaining on ${levelName}!`;
+      winScore.textContent = score.toLocaleString();
       winSpeed.textContent = `${topSpeedKmh} km/h`;
       winDrifts.textContent = String(driftCount);
       winHits.textContent = String(obstacleHits);
@@ -113,6 +139,7 @@
   const game = new Game(canvas, syncUI);
 
   const input = new InputHandler({
+    onToggleTCS: () => game.toggleTCS(),
     onReset: () => {
       if (game.state === Config.STATES.PLAYING) {
         game.resetCar(false);
@@ -123,8 +150,15 @@
 
   game.setInput(input);
 
-  btnStart.addEventListener("click", () => game.startGame(1));
-  btnStartL2.addEventListener("click", () => game.startGame(2));
+  btnContinue.addEventListener("click", () => game.resumeSavedProgress());
+  for (const btn of levelButtons) {
+    btn.addEventListener("click", () => {
+      const levelId = Number(btn.getAttribute("data-level")) || 1;
+      game.startGame(levelId);
+    });
+  }
+
+  btnTcs.addEventListener("click", () => game.toggleTCS());
   btnResume.addEventListener("click", () => game.togglePause());
   btnMenu.addEventListener("click", () => game.returnToMenu());
   btnReplay.addEventListener("click", () => game.startGame(game.levelId));

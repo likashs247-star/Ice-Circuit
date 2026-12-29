@@ -33,6 +33,9 @@ window.IceCircuit.Game = class Game {
     this.lap = 1;
     this.targetLaps = this.levelDef.targetLaps;
     this.timeRemaining = this.levelDef.timeLimit || 0;
+    this.raceTime = 0;
+    this.score = 0;
+    this.tcsEnabled = true; // Phase 18 — Advanced Traction Control Assist
     this.nextCheckpoint = 0;
     this._passedAllCheckpoints = false;
     this._wasAtStartLine = true;
@@ -48,13 +51,16 @@ window.IceCircuit.Game = class Game {
     // Gentle snowfall drifting over the winter circuit
     this._snowflakes = this._createSnowflakes(this.cfg.BACKGROUND.SNOW_COUNT);
 
-    // Celebratory finish-line confetti burst & obstacle hit FX
+    // Celebratory finish-line confetti burst & obstacle/checkpoint FX
     this._confetti = [];
     this._impactSparks = [];
     this._shakeTimer = 0;
     this._hitCooldown = 0;
     this._hitFlashTimer = 0;
     this._slowdownPopTimer = 0;
+    this._cpPopTimer = 0;
+    this._cpPopText = "";
+    this._cpPopPos = { x: 0, y: 0 };
     this._lastHitPos = { x: 0, y: 0 };
 
     // Run stats shown on the winning message overlay
@@ -65,6 +71,10 @@ window.IceCircuit.Game = class Game {
 
     this._lastReportedSpeed = -1;
     this._lastReportedLap = -1;
+    this._lastReportedScore = -1;
+    this._lastReportedSec = -1;
+    this._saveKey = "ice_circuit_saved_progress_v1";
+    this._lastSavedCheckpoint = null;
     this._rafId = null;
     this._lastTime = 0;
     this._elapsed = 0;
@@ -109,16 +119,127 @@ window.IceCircuit.Game = class Game {
     }
   }
 
-  startGame(levelId) {
+  startGame(levelId, clearSave = true) {
     if (levelId && this.cfg.LEVELS[levelId]) {
       this.levelId = levelId;
       this.levelDef = this.cfg.LEVELS[levelId];
       this.track.loadLevel(this.levelDef);
       this.obstacles.loadForTrack(this.track, this.levelDef.obstacles || []);
     }
+    if (clearSave) {
+      this.clearSavedProgress();
+    }
     this.resetCar(true);
     this.state = this.cfg.STATES.PLAYING;
     this._notify();
+  }
+
+  /**
+   * Loads the player's saved checkpoint progress from localStorage, if present.
+   */
+  getSavedProgress() {
+    try {
+      const raw = window.localStorage.getItem(this._saveKey);
+      if (!raw) return null;
+      const data = JSON.parse(raw);
+      if (!data || !this.cfg.LEVELS[data.levelId]) return null;
+      return data;
+    } catch {
+      return null;
+    }
+  }
+
+  saveProgress(checkpointIndex) {
+    const cp = this.track.checkpoints[checkpointIndex];
+    if (!cp) return;
+
+    this._lastSavedCheckpoint = {
+      x: cp.x,
+      y: cp.y,
+      angle: cp.angle,
+      checkpointNumber: checkpointIndex + 1
+    };
+
+    const payload = {
+      levelId: this.levelId,
+      lap: this.lap,
+      nextCheckpoint: this.nextCheckpoint,
+      passedAllCheckpoints: this._passedAllCheckpoints,
+      timeRemaining: this.timeRemaining,
+      raceTime: this.raceTime,
+      score: this.score,
+      carX: cp.x,
+      carY: cp.y,
+      carAngle: cp.angle,
+      checkpointNumber: checkpointIndex + 1,
+      topSpeedKmh: this.topSpeedKmh,
+      driftCount: this.driftCount,
+      obstacleHits: this.obstacleHits,
+      savedAt: Date.now()
+    };
+
+    try {
+      window.localStorage.setItem(this._saveKey, JSON.stringify(payload));
+    } catch {
+      // Ignore storage quota or private-mode errors gracefully
+    }
+  }
+
+  clearSavedProgress() {
+    this._lastSavedCheckpoint = null;
+    try {
+      window.localStorage.removeItem(this._saveKey);
+    } catch {
+      // Ignore storage errors gracefully
+    }
+  }
+
+  /**
+   * Resumes a run directly from the last saved checkpoint in localStorage.
+   */
+  resumeSavedProgress() {
+    const saved = this.getSavedProgress();
+    if (!saved) {
+      this.startGame(1, true);
+      return false;
+    }
+
+    this.levelId = saved.levelId;
+    this.levelDef = this.cfg.LEVELS[this.levelId];
+    this.track.loadLevel(this.levelDef);
+    this.obstacles.loadForTrack(this.track, this.levelDef.obstacles || []);
+    this.obstacles.reset();
+
+    this.lap = Math.max(1, Math.min(this.levelDef.targetLaps, saved.lap || 1));
+    this.targetLaps = this.levelDef.targetLaps;
+    this.nextCheckpoint = saved.nextCheckpoint || 0;
+    this._passedAllCheckpoints = !!saved.passedAllCheckpoints;
+    this.timeRemaining = this.levelDef.noTimer
+      ? 0
+      : Math.max(5, saved.timeRemaining || this.levelDef.timeLimit || 0);
+    this.raceTime = saved.raceTime || 0;
+    this.score = saved.score || 0;
+    this._wasAtStartLine = false;
+    this.topSpeedKmh = saved.topSpeedKmh || 0;
+    this.driftCount = saved.driftCount || 0;
+    this.obstacleHits = saved.obstacleHits || 0;
+    this._wasDrifting = false;
+    this._lapBannerTimer = 1.4;
+    this._cpPopTimer = 1.2;
+    this._cpPopText = `RESUMED AT CP ${saved.checkpointNumber || this.nextCheckpoint}`;
+    this._cpPopPos = { x: saved.carX, y: saved.carY };
+
+    this._lastSavedCheckpoint = {
+      x: saved.carX,
+      y: saved.carY,
+      angle: saved.carAngle,
+      checkpointNumber: saved.checkpointNumber || this.nextCheckpoint
+    };
+
+    this.car.reset(saved.carX, saved.carY, saved.carAngle);
+    this.state = this.cfg.STATES.PLAYING;
+    this._notify();
+    return true;
   }
 
   nextLevel() {
@@ -128,6 +249,22 @@ window.IceCircuit.Game = class Game {
     } else {
       this.startGame(1);
     }
+  }
+
+  /**
+   * Phase 18 — Toggle Advanced Traction Control (TCS) on/off.
+   */
+  toggleTCS() {
+    this.tcsEnabled = !this.tcsEnabled;
+    this._cpPopTimer = 0.95;
+    this._cpPopText = this.tcsEnabled ? "TCS ON • STABLE GRIP" : "TCS OFF • PRO DRIFT +25%";
+    this._cpPopPos = { x: this.car.x, y: this.car.y };
+    this._notify();
+  }
+
+  _addScore(points) {
+    const mult = !this.tcsEnabled && points > 0 ? this.cfg.TRACTION_CONTROL.PRO_SCORE_MULT : 1;
+    this.score = Math.max(0, this.score + Math.round(points * mult));
   }
 
   togglePause() {
@@ -149,10 +286,22 @@ window.IceCircuit.Game = class Game {
   }
 
   resetCar(resetRace = false) {
+    // When resetting mid-race (R / Reset button), respawn at the last saved checkpoint if available
+    if (!resetRace && this._lastSavedCheckpoint) {
+      const cp = this._lastSavedCheckpoint;
+      this.car.reset(cp.x, cp.y, cp.angle);
+      this._cpPopTimer = 1.0;
+      this._cpPopText = `RESPAWNED AT CP ${cp.checkpointNumber}`;
+      this._cpPopPos = { x: cp.x, y: cp.y };
+      this._notify();
+      return;
+    }
+
     const start = this.track.getStartTransform();
     this.car.reset(start.x, start.y, start.angle);
 
     if (resetRace) {
+      this._lastSavedCheckpoint = null;
       this.lap = 1;
       this.targetLaps = this.levelDef.targetLaps;
       this.timeRemaining = this.levelDef.timeLimit || 0;
@@ -166,7 +315,11 @@ window.IceCircuit.Game = class Game {
       this._hitCooldown = 0;
       this._hitFlashTimer = 0;
       this._slowdownPopTimer = 0;
+      this._cpPopTimer = 0;
+      this._cpPopText = "";
       this.obstacles.reset();
+      this.raceTime = 0;
+      this.score = 0;
       this.topSpeedKmh = 0;
       this.driftCount = 0;
       this.obstacleHits = 0;
@@ -180,15 +333,25 @@ window.IceCircuit.Game = class Game {
 
   _notify() {
     const speedKmh = this.car.getSpeedKmh();
+    const displaySec = this.levelDef.noTimer
+      ? Math.floor(this.raceTime)
+      : Math.ceil(this.timeRemaining);
     this._lastReportedSpeed = speedKmh;
     this._lastReportedLap = this.lap;
+    this._lastReportedScore = this.score;
+    this._lastReportedSec = displaySec;
     this.onStateChange({
       state: this.state,
       level: this.levelId,
       levelName: this.levelDef.name,
+      isChampionship: !!this.levelDef.isChampionship,
       hasNextLevel: !!this.cfg.LEVELS[this.levelId + 1],
+      savedProgress: this.getSavedProgress(),
       noTimer: !!this.levelDef.noTimer,
       timeRemaining: this.timeRemaining,
+      raceTime: this.raceTime,
+      score: this.score,
+      tcsEnabled: this.tcsEnabled,
       lap: this.lap,
       targetLaps: this.targetLaps,
       speedKmh,
@@ -237,11 +400,13 @@ window.IceCircuit.Game = class Game {
     this._updateConfetti(dt);
     this._updateImpactSparks(dt);
     this.obstacles.update(dt, this._elapsed);
+    this.track.updateSurfaces(this._elapsed);
 
     if (this._shakeTimer > 0) this._shakeTimer = Math.max(0, this._shakeTimer - dt);
     if (this._hitCooldown > 0) this._hitCooldown = Math.max(0, this._hitCooldown - dt);
     if (this._hitFlashTimer > 0) this._hitFlashTimer = Math.max(0, this._hitFlashTimer - dt);
     if (this._slowdownPopTimer > 0) this._slowdownPopTimer = Math.max(0, this._slowdownPopTimer - dt);
+    if (this._cpPopTimer > 0) this._cpPopTimer = Math.max(0, this._cpPopTimer - dt);
 
     if (this._lapBannerTimer > 0) {
       this._lapBannerTimer = Math.max(0, this._lapBannerTimer - dt);
@@ -250,9 +415,14 @@ window.IceCircuit.Game = class Game {
     const isPlaying = this.state === this.cfg.STATES.PLAYING;
     const controls = isPlaying && this.input ? this.input.getControls() : null;
     const surface = this.track.getSurfaceAt(this.car.x, this.car.y);
-    this.car.update(dt, controls, isPlaying, surface);
+    const speedScale = this.levelDef.speedScale || 1.0;
+    this.car.update(dt, controls, isPlaying, surface, this.tcsEnabled, speedScale);
 
     if (isPlaying) {
+      if (this.car.justTriggeredDriftBoost) {
+        this._addScore(this.cfg.SCORING.DRIFT_BOOST);
+      }
+
       // Check moving obstacle collisions & reduce player speed on impact
       const hit = this.obstacles.checkCollision(this.car.x, this.car.y, 15);
       if (hit) {
@@ -267,6 +437,7 @@ window.IceCircuit.Game = class Game {
           this._slowdownPopTimer = 0.85;
           this._lastHitPos = { x: this.car.x, y: this.car.y };
           this.obstacleHits += 1;
+          this._addScore(-this.cfg.SCORING.OBSTACLE_PENALTY);
 
           // Clear speed reduction (cut speed to ~40% with soft bounce away)
           const reducedSpeed = Math.max(38, Math.min(82, this.car.speed * 0.4));
@@ -281,10 +452,12 @@ window.IceCircuit.Game = class Game {
         }
       }
 
-      // Update countdown timer for timed levels (Level 2: Ice Challenge)
+      // Update elapsed time / countdown timer
+      this.raceTime += dt;
       if (!this.levelDef.noTimer && this.levelDef.timeLimit > 0) {
         this.timeRemaining = Math.max(0, this.timeRemaining - dt);
         if (this.timeRemaining <= 0) {
+          this.clearSavedProgress();
           this.state = this.cfg.STATES.TIMEOUT;
           this.input?.clearControls();
           this._notify();
@@ -304,7 +477,15 @@ window.IceCircuit.Game = class Game {
     }
 
     const speedKmh = this.car.getSpeedKmh();
-    if (speedKmh !== this._lastReportedSpeed || this.lap !== this._lastReportedLap) {
+    const displaySec = this.levelDef.noTimer
+      ? Math.floor(this.raceTime)
+      : Math.ceil(this.timeRemaining);
+    if (
+      speedKmh !== this._lastReportedSpeed ||
+      this.lap !== this._lastReportedLap ||
+      this.score !== this._lastReportedScore ||
+      displaySec !== this._lastReportedSec
+    ) {
       this._notify();
     }
   }
@@ -325,17 +506,38 @@ window.IceCircuit.Game = class Game {
   _updateLapProgress() {
     if (!this._passedAllCheckpoints) {
       if (this.track.isAtCheckpoint(this.nextCheckpoint, this.car.x, this.car.y)) {
+        const passedIndex = this.nextCheckpoint;
+        const passedNumber = passedIndex + 1;
+        const total = this.track.checkpoints.length;
         this.nextCheckpoint += 1;
-        if (this.nextCheckpoint >= this.track.checkpoints.length) {
+        this._addScore(this.cfg.SCORING.CHECKPOINT);
+        this._cpPopTimer = 1.15;
+        this._cpPopPos = { x: this.car.x, y: this.car.y };
+
+        if (this.nextCheckpoint >= total) {
           this._passedAllCheckpoints = true;
+          this._cpPopText = `CP ${passedNumber}/${total} SAVED • +${this.cfg.SCORING.CHECKPOINT}`;
+        } else {
+          this._cpPopText = `CHECKPOINT ${passedNumber}/${total} • +${this.cfg.SCORING.CHECKPOINT}`;
         }
+        this.saveProgress(passedIndex);
+        this._spawnCheckpointSparks(this.car.x, this.car.y);
       }
     }
 
     const atStart = this.track.isAtStartLine(this.car.x, this.car.y);
     if (atStart && !this._wasAtStartLine && this._passedAllCheckpoints) {
+      this._addScore(this.cfg.SCORING.LAP);
       if (this.lap >= this.targetLaps) {
         // Crossed the finish line on the final lap — YOU WIN!
+        this._addScore(this.cfg.SCORING.FINISH);
+        if (this.levelDef.isChampionship) {
+          this._addScore(this.cfg.SCORING.CHAMPIONSHIP_BONUS);
+        }
+        if (!this.levelDef.noTimer && this.timeRemaining > 0) {
+          this._addScore(Math.round(this.timeRemaining) * this.cfg.SCORING.TIME_BONUS_PER_SEC);
+        }
+        this.clearSavedProgress();
         this._spawnConfetti(this.car.x, this.car.y);
         this.state = this.cfg.STATES.COMPLETE;
         this.input?.clearControls();
@@ -344,11 +546,29 @@ window.IceCircuit.Game = class Game {
         this.lap += 1;
         this.nextCheckpoint = 0;
         this._passedAllCheckpoints = false;
+        this._lastSavedCheckpoint = null;
         this._lapBannerTimer = 1.8;
         this._notify();
       }
     }
     this._wasAtStartLine = atStart;
+  }
+
+  _spawnCheckpointSparks(x, y) {
+    const colors = ["#9df0ff", "#56e39f", "#ffffff"];
+    for (let i = 0; i < 12; i++) {
+      const a = (i / 12) * Math.PI * 2;
+      const spd = 48 + Math.random() * 55;
+      this._impactSparks.push({
+        x,
+        y,
+        vx: Math.cos(a) * spd,
+        vy: Math.sin(a) * spd,
+        life: 0,
+        maxLife: 0.34 + Math.random() * 0.14,
+        color: colors[i % colors.length]
+      });
+    }
   }
 
   _spawnImpactSparks(x, y) {
@@ -464,9 +684,9 @@ window.IceCircuit.Game = class Game {
       ctx.translate((Math.random() - 0.5) * mag * 2, (Math.random() - 0.5) * mag * 2);
     }
 
-    // 1. Ice Circuit track & snowy surroundings (golden finish lights on final lap)
+    // 1. Ice Circuit track, checkpoints & snowy surroundings (golden finish lights on final lap)
     const isFinalLap = this.state === this.cfg.STATES.PLAYING && this.lap === this.targetLaps;
-    this.track.draw(ctx, this._elapsed, isFinalLap);
+    this.track.draw(ctx, this._elapsed, isFinalLap, this.nextCheckpoint, this._passedAllCheckpoints);
 
     // 2. Moving track obstacles / blockers
     this.obstacles.draw(ctx, this._elapsed);
@@ -536,6 +756,34 @@ window.IceCircuit.Game = class Game {
       ctx.fillText("HIT! -60% SPD", x, y);
       ctx.restore();
     }
+
+    // Floating "CHECKPOINT!" callout rising above the car
+    if (this._cpPopTimer > 0 && this._cpPopText) {
+      const alpha = Math.min(1, this._cpPopTimer / 0.45);
+      const rise = (1.05 - this._cpPopTimer) * 26;
+      const x = this._cpPopPos.x;
+      const y = this._cpPopPos.y - 36 - rise;
+
+      ctx.save();
+      ctx.font = 'bold 10.5px ui-monospace, Consolas, monospace';
+      const w = Math.ceil(ctx.measureText(this._cpPopText).width + 18);
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillStyle = `rgba(8, 34, 52, ${(alpha * 0.86).toFixed(3)})`;
+      ctx.beginPath();
+      if (ctx.roundRect) {
+        ctx.roundRect(x - w / 2, y - 9, w, 18, 5);
+      } else {
+        ctx.rect(x - w / 2, y - 9, w, 18);
+      }
+      ctx.fill();
+      ctx.strokeStyle = `rgba(86, 227, 159, ${(alpha * 0.8).toFixed(3)})`;
+      ctx.lineWidth = 1;
+      ctx.stroke();
+      ctx.fillStyle = `rgba(157, 240, 255, ${alpha.toFixed(3)})`;
+      ctx.fillText(this._cpPopText, x, y);
+      ctx.restore();
+    }
   }
 
   _drawConfetti(ctx) {
@@ -569,7 +817,9 @@ window.IceCircuit.Game = class Game {
     const { cfg } = this;
     const isTimed = !this.levelDef.noTimer && this.levelDef.timeLimit > 0;
     const modeText = isTimed ? this._formatTime(this.timeRemaining) : "NO TIMER";
-    const text = `LVL ${String(this.levelId).padStart(2, "0")}  •  LAP ${this.lap}/${this.targetLaps}  •  ${modeText}`;
+    const cpCount = this._passedAllCheckpoints ? this.track.checkpoints.length : this.nextCheckpoint;
+    const cpTotal = this.track.checkpoints.length;
+    const text = `LVL ${String(this.levelId).padStart(2, "0")}  •  LAP ${this.lap}/${this.targetLaps}  •  CP ${cpCount}/${cpTotal}  •  ${modeText}`;
 
     const isCritical = isTimed && this.timeRemaining <= 10;
     const isLow = isTimed && this.timeRemaining <= 20;
@@ -716,6 +966,7 @@ window.IceCircuit.Game = class Game {
     const statusTags = [];
     if (this.car.driftTurboTimer > 0) statusTags.push("DRIFT BOOST");
     else if (this.car.isBoosting) statusTags.push("BOOST");
+    if (this.car.tcsActive) statusTags.push("TCS");
     if (this.car.isBraking) statusTags.push("BRAKE");
     else if (this.car.isDriftHolding) statusTags.push("DRIFT");
     else if (this.car.isDrifting) statusTags.push("SLIDE");
