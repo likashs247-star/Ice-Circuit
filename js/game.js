@@ -53,6 +53,9 @@ window.IceCircuit.Game = class Game {
     this._impactSparks = [];
     this._shakeTimer = 0;
     this._hitCooldown = 0;
+    this._hitFlashTimer = 0;
+    this._slowdownPopTimer = 0;
+    this._lastHitPos = { x: 0, y: 0 };
 
     // Run stats shown on the winning message overlay
     this.topSpeedKmh = 0;
@@ -161,6 +164,8 @@ window.IceCircuit.Game = class Game {
       this._impactSparks.length = 0;
       this._shakeTimer = 0;
       this._hitCooldown = 0;
+      this._hitFlashTimer = 0;
+      this._slowdownPopTimer = 0;
       this.obstacles.reset();
       this.topSpeedKmh = 0;
       this.driftCount = 0;
@@ -235,6 +240,8 @@ window.IceCircuit.Game = class Game {
 
     if (this._shakeTimer > 0) this._shakeTimer = Math.max(0, this._shakeTimer - dt);
     if (this._hitCooldown > 0) this._hitCooldown = Math.max(0, this._hitCooldown - dt);
+    if (this._hitFlashTimer > 0) this._hitFlashTimer = Math.max(0, this._hitFlashTimer - dt);
+    if (this._slowdownPopTimer > 0) this._slowdownPopTimer = Math.max(0, this._slowdownPopTimer - dt);
 
     if (this._lapBannerTimer > 0) {
       this._lapBannerTimer = Math.max(0, this._lapBannerTimer - dt);
@@ -246,22 +253,31 @@ window.IceCircuit.Game = class Game {
     this.car.update(dt, controls, isPlaying, surface);
 
     if (isPlaying) {
-      // Check moving obstacle collisions
+      // Check moving obstacle collisions & reduce player speed on impact
       const hit = this.obstacles.checkCollision(this.car.x, this.car.y, 15);
       if (hit) {
         // Push car cleanly outside obstacle
-        this.car.x += hit.nx * (hit.overlap + 4);
-        this.car.y += hit.ny * (hit.overlap + 4);
+        this.car.x += hit.nx * (hit.overlap + 5);
+        this.car.y += hit.ny * (hit.overlap + 5);
 
         if (this._hitCooldown <= 0) {
           this._hitCooldown = 0.65;
-          this._shakeTimer = 0.22;
+          this._shakeTimer = 0.24;
+          this._hitFlashTimer = 0.22;
+          this._slowdownPopTimer = 0.85;
+          this._lastHitPos = { x: this.car.x, y: this.car.y };
           this.obstacleHits += 1;
-          this.car.vx = hit.nx * Math.max(95, this.car.speed * 0.55);
-          this.car.vy = hit.ny * Math.max(95, this.car.speed * 0.55);
+
+          // Clear speed reduction (cut speed to ~40% with soft bounce away)
+          const reducedSpeed = Math.max(38, Math.min(82, this.car.speed * 0.4));
+          this.car.vx = hit.nx * reducedSpeed;
+          this.car.vy = hit.ny * reducedSpeed;
+          this.car.forwardSpeed *= 0.4;
+          this.car.speed = reducedSpeed;
           this.car.driftCharge = 0;
           this.car.driftTurboTimer = 0;
           this._spawnImpactSparks(hit.x, hit.y);
+          this._notify();
         }
       }
 
@@ -463,8 +479,9 @@ window.IceCircuit.Game = class Game {
     this.car.draw(ctx, this._elapsed);
     ctx.restore();
 
-    // 4. Impact sparks, drifting snowfall & finish-line confetti burst
+    // 4. Impact sparks, hit vignette flash, floating slowdown callout, snow & confetti
     this._drawImpactSparks(ctx);
+    this._drawHitFeedback(ctx);
     this._drawSnow(ctx);
     this._drawConfetti(ctx);
 
@@ -488,6 +505,37 @@ window.IceCircuit.Game = class Game {
       ctx.fill();
     }
     ctx.restore();
+  }
+
+  _drawHitFeedback(ctx) {
+    const { cfg } = this;
+
+    // Brief subtle red vignette flash on collision
+    if (this._hitFlashTimer > 0) {
+      const alpha = (this._hitFlashTimer / 0.22) * 0.26;
+      ctx.save();
+      ctx.fillStyle = `rgba(230, 57, 70, ${alpha.toFixed(3)})`;
+      ctx.fillRect(0, 0, cfg.CANVAS_WIDTH, cfg.CANVAS_HEIGHT);
+      ctx.restore();
+    }
+
+    // Floating "-SPEED" impact callout rising above the car
+    if (this._slowdownPopTimer > 0) {
+      const alpha = Math.min(1, this._slowdownPopTimer / 0.4);
+      const rise = (0.85 - this._slowdownPopTimer) * 28;
+      const x = this._lastHitPos.x;
+      const y = this._lastHitPos.y - 34 - rise;
+
+      ctx.save();
+      ctx.font = 'bold 11px ui-monospace, Consolas, monospace';
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillStyle = `rgba(110, 18, 28, ${(alpha * 0.85).toFixed(3)})`;
+      ctx.fillRect(x - 42, y - 8, 84, 16);
+      ctx.fillStyle = `rgba(255, 224, 228, ${alpha.toFixed(3)})`;
+      ctx.fillText("HIT! -60% SPD", x, y);
+      ctx.restore();
+    }
   }
 
   _drawConfetti(ctx) {

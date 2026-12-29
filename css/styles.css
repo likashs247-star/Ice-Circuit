@@ -238,8 +238,8 @@ body {
 
 .win-stats {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 0.6rem;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 0.5rem;
   margin: 0 0 1.4rem;
 }
 

@@ -33,6 +33,7 @@
   const winLaps = document.getElementById("win-laps");
   const winSpeed = document.getElementById("win-speed");
   const winDrifts = document.getElementById("win-drifts");
+  const winHits = document.getElementById("win-hits");
 
   function formatTime(seconds) {
     const clamped = Math.max(0, Math.ceil(seconds));
@@ -53,7 +54,8 @@
       targetLaps,
       speedKmh,
       topSpeedKmh,
-      driftCount
+      driftCount,
+      obstacleHits
     } = snapshot;
 
     hudStatus.textContent = state;
@@ -68,6 +70,7 @@
       winLaps.textContent = `${targetLaps}/${targetLaps}`;
       winSpeed.textContent = `${topSpeedKmh} km/h`;
       winDrifts.textContent = String(driftCount);
+      winHits.textContent = String(obstacleHits);
       btnNextLevel.classList.toggle("hidden", !hasNextLevel);
     }
 

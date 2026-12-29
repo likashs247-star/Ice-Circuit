@@ -140,6 +140,12 @@ Ice Circuit/
 - [x] Added 1 gentle blocker on **Level 1** and 3 dynamic blockers on **Level 2**
 - [x] Implemented forgiving bounce/knockback collisions with screen shake, impact sparks, and brief cooldown blink
 
+## Phase 15 — Collision Detection Checklist
+
+- [x] Refined car-to-obstacle collision response to clearly reduce car speed (`-60%` impact slowdown) and cancel active drift boost
+- [x] Added brief red impact flash and floating **`HIT! -60% SPD`** callout on collision
+- [x] Added live **`HITS`** stat card to the **`YOU WIN!`** summary panel alongside `LAPS`, `TOP SPEED`, and `DRIFTS`
+
 ## Running Locally
 
 Open `index.html` directly in a browser, or serve the folder with any static server:
