@@ -1,8 +1,8 @@
 /**
  * Ice Circuit — Player Racing Car
- * Phase 7: True car-relative smooth Left/Right steering system with
- * self-centering front wheels, speed-sensitive turn rate, icy lateral drift grip,
- * forward throttle/reverse, Turbo Boost (Shift), and Handbrake/Brake (Space).
+ * Phase 8: Ice Traction System with surface-dependent grip ("ice", "black_ice",
+ * "curb", "snow"), sideways sliding/drift physics, frost spray particles,
+ * fading skid trails, and smooth car-relative Left/Right steering.
  */
 window.IceCircuit = window.IceCircuit || {};
 
@@ -18,6 +18,10 @@ window.IceCircuit.Car = class Car {
     this.forwardSpeed = 0;
     this.lateralSpeed = 0;
 
+    this.surface = "ice";
+    this.slipAmount = 0; // 0 (full grip) .. 1 (heavy slide)
+    this.tractionRatio = 1; // 1 (gripped) .. 0 (slipping)
+
     this.steerAngle = 0;
     this.steerNormalized = 0; // -1 (full left) to +1 (full right)
     this.isAccelerating = false;
@@ -28,6 +32,8 @@ window.IceCircuit.Car = class Car {
 
     this._exhaust = [];
     this._exhaustTimer = 0;
+    this._spray = [];
+    this._sprayTimer = 0;
     this._skidMarks = [];
     this._skidTimer = 0;
     this._idlePhase = 0;
@@ -42,6 +48,9 @@ window.IceCircuit.Car = class Car {
     this.speed = 0;
     this.forwardSpeed = 0;
     this.lateralSpeed = 0;
+    this.surface = "ice";
+    this.slipAmount = 0;
+    this.tractionRatio = 1;
     this.steerAngle = 0;
     this.steerNormalized = 0;
     this.isAccelerating = false;
@@ -51,6 +60,8 @@ window.IceCircuit.Car = class Car {
     this.isOffRoad = false;
     this._exhaust.length = 0;
     this._exhaustTimer = 0;
+    this._spray.length = 0;
+    this._sprayTimer = 0;
     this._skidMarks.length = 0;
     this._skidTimer = 0;
   }
@@ -65,12 +76,15 @@ window.IceCircuit.Car = class Car {
   }
 
   /**
-   * Advances smooth car steering, throttle/reverse, braking, icy lateral grip, and animations.
+   * Advances smooth car steering, throttle/reverse, braking, ice traction/sliding, and FX.
    */
-  update(dt, controls, active, onRoad = true) {
+  update(dt, controls, active, surface = "ice") {
     const carCfg = this.cfg.CAR;
+    const surf = this.cfg.SURFACES[surface] || this.cfg.SURFACES.ice;
+
     this._idlePhase += dt;
-    this.isOffRoad = !onRoad;
+    this.surface = surface;
+    this.isOffRoad = surface === "snow";
 
     if (active && controls) {
       const steerInput = (controls.right ? 1 : 0) - (controls.left ? 1 : 0);
@@ -95,47 +109,41 @@ window.IceCircuit.Car = class Car {
       let fwd = this.vx * fx + this.vy * fy;
       let lat = this.vx * rx + this.vy * ry;
 
-      const maxSpeed = !onRoad
-        ? wantBoost
-          ? carCfg.OFFROAD_MAX_SPEED * 1.25
-          : carCfg.OFFROAD_MAX_SPEED
-        : wantBoost
-          ? carCfg.BOOST_MAX_SPEED
-          : carCfg.MAX_SPEED;
+      const baseMax = wantBoost ? carCfg.BOOST_MAX_SPEED : carCfg.MAX_SPEED;
+      const maxSpeed = baseMax * surf.maxSpeedFactor;
 
-      // 2. Throttle, reverse, handbrake, and coasting drag
+      // 2. Throttle, reverse, handbrake, and surface-weighted traction
       let brakingActive = false;
+      const traction = surf.throttleTraction;
 
       if (wantHandbrake) {
         brakingActive = true;
+        // Braking is also affected slightly by black-ice slickness
+        const brakePower = carCfg.BRAKE_DECEL * (surface === "black_ice" ? 0.58 : 1.0);
         if (Math.abs(fwd) > 0) {
-          const drop = carCfg.BRAKE_DECEL * dt;
+          const drop = brakePower * dt;
           fwd = Math.abs(fwd) <= drop ? 0 : fwd - Math.sign(fwd) * drop;
         }
       } else if (wantForward) {
-        const accel = wantBoost ? carCfg.BOOST_ACCEL : carCfg.ACCELERATION;
+        const accel = (wantBoost ? carCfg.BOOST_ACCEL : carCfg.ACCELERATION) * traction;
         if (fwd < -8) {
-          // Braking out of reverse
-          fwd += carCfg.BRAKE_DECEL * dt;
+          fwd += carCfg.BRAKE_DECEL * Math.max(0.55, traction) * dt;
           brakingActive = true;
         } else {
           fwd += accel * dt;
         }
       } else if (wantBackward) {
         if (fwd > 12) {
-          // Braking down from forward speed
-          fwd -= carCfg.BRAKE_DECEL * dt;
+          fwd -= carCfg.BRAKE_DECEL * Math.max(0.55, traction) * dt;
           brakingActive = true;
         } else {
-          // Smooth reverse gear
-          fwd -= carCfg.ACCELERATION * 0.65 * dt;
+          fwd -= carCfg.ACCELERATION * 0.62 * traction * dt;
         }
       } else {
-        const drag = onRoad ? carCfg.COAST_DRAG : carCfg.OFFROAD_DRAG;
-        fwd *= Math.max(0, 1 - drag * dt);
+        fwd *= Math.max(0, 1 - surf.drag * dt);
       }
 
-      // Smoothly clamp forward/reverse speed limits (handles transition out of boost or onto snow)
+      // Smoothly clamp forward/reverse speed limits
       if (fwd > maxSpeed) {
         const blend = Math.min(1, 5.2 * dt);
         fwd += (maxSpeed - fwd) * blend;
@@ -151,10 +159,10 @@ window.IceCircuit.Car = class Car {
       const absFwd = Math.abs(fwd);
       if (absFwd > 4) {
         const direction = fwd >= 0 ? 1 : -1;
-        // Agile at low/medium speeds, slightly calmer at turbo speed
-        const lowSpeedRamp = Math.min(1, absFwd / 75);
-        const highSpeedStability = 1 - 0.24 * Math.min(1, absFwd / carCfg.BOOST_MAX_SPEED);
-        const handbrakeTurnBoost = wantHandbrake ? 1.28 : 1;
+        const lowSpeedRamp = Math.min(1, absFwd / 70);
+        const highSpeedStability = 1 - 0.2 * Math.min(1, absFwd / carCfg.BOOST_MAX_SPEED);
+        const handbrakeTurnBoost = wantHandbrake ? 1.32 : 1;
+        const slickTurnBoost = surface === "black_ice" ? 1.18 : 1;
 
         this.angle +=
           this.steerNormalized *
@@ -162,37 +170,53 @@ window.IceCircuit.Car = class Car {
           lowSpeedRamp *
           highSpeedStability *
           handbrakeTurnBoost *
+          slickTurnBoost *
           direction *
           dt;
       }
 
-      // 4. Icy lateral grip (smooth drift on turns, looser while handbraking)
-      const lateralGrip = !onRoad
-        ? carCfg.OFFROAD_LATERAL_GRIP
-        : wantHandbrake
-          ? carCfg.HANDBRAKE_LATERAL_GRIP
-          : carCfg.ICE_LATERAL_GRIP;
-      lat *= Math.max(0, 1 - lateralGrip * dt);
-      if (Math.abs(lat) < 0.8) lat = 0;
+      // 4. Ice traction lateral grip — lower grip lets the tail slide smoothly!
+      const effectiveLateralGrip = wantHandbrake
+        ? surf.lateralGrip * carCfg.HANDBRAKE_GRIP_MULT
+        : surf.lateralGrip;
 
-      // Reconstruct world velocity using the updated heading
+      // Recompute velocity components with respect to the NEW heading after turning
+      // (this is what naturally creates realistic sideways sliding on ice!)
       const nfx = Math.cos(this.angle);
       const nfy = Math.sin(this.angle);
       const nrx = -nfy;
       const nry = nfx;
 
-      this.vx = nfx * fwd + nrx * lat;
-      this.vy = nfy * fwd + nry * lat;
-      this.forwardSpeed = fwd;
-      this.lateralSpeed = lat;
+      // Preserve world momentum, then apply surface lateral grip gradually
+      const worldVx = fx * fwd + rx * lat;
+      const worldVy = fy * fwd + ry * lat;
+      let newFwd = worldVx * nfx + worldVy * nfy;
+      let newLat = worldVx * nrx + worldVy * nry;
+
+      newLat *= Math.max(0, 1 - effectiveLateralGrip * dt);
+      if (Math.abs(newLat) < 0.6) newLat = 0;
+
+      // Reconstruct world velocity
+      this.vx = nfx * newFwd + nrx * newLat;
+      this.vy = nfy * newFwd + nry * newLat;
+      this.forwardSpeed = newFwd;
+      this.lateralSpeed = newLat;
       this.speed = Math.hypot(this.vx, this.vy);
+
+      // Compute normalized slip & traction meter values
+      const rawSlip = this.speed > 35 ? Math.min(1, Math.abs(newLat) / 110) : 0;
+      const blackIceOffset = surface === "black_ice" && this.speed > 40 ? 0.28 : 0;
+      this.slipAmount = Math.min(1, Math.max(rawSlip, blackIceOffset));
+      this.tractionRatio += ((1 - this.slipAmount) - this.tractionRatio) * Math.min(1, 10 * dt);
 
       // Visual state flags
       this.isBoosting = wantBoost && !wantHandbrake;
       this.isAccelerating = wantForward && !wantHandbrake && !brakingActive;
       this.isBraking = brakingActive;
       this.isDrifting =
-        (this.speed > 75 && Math.abs(lat) > 22) || (wantHandbrake && this.speed > 70);
+        (this.speed > 65 && Math.abs(newLat) > 18) ||
+        (wantHandbrake && this.speed > 65) ||
+        (surface === "black_ice" && this.speed > 70 && Math.abs(this.steerNormalized) > 0.2);
 
       // Integrate world position
       this.x += this.vx * dt;
@@ -220,20 +244,23 @@ window.IceCircuit.Car = class Car {
       this.isBoosting = false;
       this.isBraking = false;
       this.isDrifting = false;
+      this.slipAmount = 0;
+      this.tractionRatio += (1 - this.tractionRatio) * Math.min(1, 8 * dt);
       this.steerAngle += (0 - this.steerAngle) * Math.min(1, 10 * dt);
       this.steerNormalized = this.steerAngle / carCfg.MAX_STEER_ANGLE;
     }
 
     this._updateSkidMarks(dt);
+    this._updateSpray(dt);
     this._updateExhaust(dt);
   }
 
   _updateSkidMarks(dt) {
     const carCfg = this.cfg.CAR;
-    const leaveTrail = this.isDrifting || (this.isOffRoad && this.speed > 38);
+    const leaveTrail = this.isDrifting || (this.isOffRoad && this.speed > 34);
 
     this._skidTimer += dt;
-    if (leaveTrail && this._skidTimer >= 0.022) {
+    if (leaveTrail && this._skidTimer >= 0.02) {
       this._skidTimer = 0;
       const cos = Math.cos(this.angle);
       const sin = Math.sin(this.angle);
@@ -246,8 +273,9 @@ window.IceCircuit.Car = class Car {
           y: this.y + sin * rearOffset + cos * (side * wheelHalf),
           angle: this.angle,
           life: 0,
-          maxLife: this.isOffRoad ? 1.5 : 1.15,
-          offRoad: this.isOffRoad
+          maxLife: this.isOffRoad ? 1.6 : 1.3,
+          offRoad: this.isOffRoad,
+          blackIce: this.surface === "black_ice"
         });
       }
 
@@ -261,6 +289,50 @@ window.IceCircuit.Car = class Car {
       if (this._skidMarks[i].life >= this._skidMarks[i].maxLife) {
         this._skidMarks.splice(i, 1);
       }
+    }
+  }
+
+  _updateSpray(dt) {
+    const carCfg = this.cfg.CAR;
+    const emitSpray = this.speed > 55 && (this.isDrifting || this.isOffRoad || this.surface === "black_ice");
+
+    this._sprayTimer += dt;
+    if (emitSpray && this._sprayTimer >= 0.028 && this._spray.length < carCfg.SPRAY_MAX_PARTICLES) {
+      this._sprayTimer = 0;
+      const cos = Math.cos(this.angle);
+      const sin = Math.sin(this.angle);
+      const rx = -sin;
+      const ry = cos;
+      const rearOffset = -carCfg.LENGTH * 0.34;
+      const wheelHalf = carCfg.WIDTH * 0.5 + 1;
+      const slideDir = Math.sign(this.lateralSpeed) || (Math.random() < 0.5 ? -1 : 1);
+
+      for (const side of [-1, 1]) {
+        this._spray.push({
+          x: this.x + cos * rearOffset + rx * (side * wheelHalf),
+          y: this.y + sin * rearOffset + ry * (side * wheelHalf),
+          vx: -this.vx * 0.15 + rx * (-slideDir * (26 + Math.random() * 28)) + (Math.random() - 0.5) * 16,
+          vy: -this.vy * 0.15 + ry * (-slideDir * (26 + Math.random() * 28)) + (Math.random() - 0.5) * 16,
+          life: 0,
+          maxLife: 0.3 + Math.random() * 0.22,
+          radius: 2 + Math.random() * 2.6,
+          blackIce: this.surface === "black_ice"
+        });
+      }
+    }
+
+    for (let i = this._spray.length - 1; i >= 0; i--) {
+      const p = this._spray[i];
+      p.life += dt;
+      if (p.life >= p.maxLife) {
+        this._spray.splice(i, 1);
+        continue;
+      }
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+      p.vx *= 0.94;
+      p.vy *= 0.94;
+      p.radius += dt * 4.5;
     }
   }
 
@@ -315,17 +387,17 @@ window.IceCircuit.Car = class Car {
   }
 
   /**
-   * Renders fading tire/frost tracks, exhaust puffs, and the animated car.
+   * Renders fading tire/frost tracks, ice spray, exhaust puffs, and the animated car.
    */
   draw(ctx, elapsed) {
     this._drawSkidMarks(ctx);
+    this._drawSpray(ctx);
     this._drawExhaust(ctx);
 
     const { COLORS, CAR } = this.cfg;
     const halfL = CAR.LENGTH / 2;
     const halfW = CAR.WIDTH / 2;
 
-    // Subtle idle engine vibration (faster when accelerating/boosting)
     const vibSpeed = this.isBoosting ? 58 : this.isAccelerating ? 42 : 24;
     const vibAmp = this.isBoosting ? 0.65 : this.isAccelerating ? 0.4 : 0.2;
     const vibY = Math.sin(this._idlePhase * vibSpeed) * vibAmp;
@@ -415,12 +487,10 @@ window.IceCircuit.Car = class Car {
     this._roundRect(ctx, -7, -6, 17, 12, 5);
     ctx.fill();
 
-    // Canopy glass reflection
     ctx.fillStyle = "rgba(157, 240, 255, 0.32)";
     this._roundRect(ctx, 2, -4.5, 6, 4.5, 2);
     ctx.fill();
 
-    // Driver helmet
     ctx.fillStyle = COLORS.carHelmet;
     ctx.beginPath();
     ctx.arc(-1, 0, 3.6, 0, Math.PI * 2);
@@ -451,15 +521,31 @@ window.IceCircuit.Car = class Car {
   _drawSkidMarks(ctx) {
     ctx.save();
     for (const s of this._skidMarks) {
-      const alpha = (1 - s.life / s.maxLife) * (s.offRoad ? 0.34 : 0.44);
+      const alpha = (1 - s.life / s.maxLife) * (s.offRoad ? 0.34 : s.blackIce ? 0.58 : 0.46);
       ctx.save();
       ctx.translate(s.x, s.y);
       ctx.rotate(s.angle);
       ctx.fillStyle = s.offRoad
         ? `rgba(110, 152, 186, ${alpha.toFixed(3)})`
-        : `rgba(240, 251, 255, ${alpha.toFixed(3)})`;
+        : s.blackIce
+          ? `rgba(200, 248, 255, ${alpha.toFixed(3)})`
+          : `rgba(244, 252, 255, ${alpha.toFixed(3)})`;
       ctx.fillRect(-4, -1.8, 8, 3.6);
       ctx.restore();
+    }
+    ctx.restore();
+  }
+
+  _drawSpray(ctx) {
+    ctx.save();
+    for (const p of this._spray) {
+      const alpha = (1 - p.life / p.maxLife) * (p.blackIce ? 0.72 : 0.56);
+      ctx.fillStyle = p.blackIce
+        ? `rgba(182, 244, 255, ${alpha.toFixed(3)})`
+        : `rgba(248, 253, 255, ${alpha.toFixed(3)})`;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
+      ctx.fill();
     }
     ctx.restore();
   }
@@ -493,7 +579,6 @@ window.IceCircuit.Car = class Car {
     this._roundRect(ctx, -w / 2, -h / 2, w, h, 1.8);
     ctx.fill();
 
-    // Subtle rim highlight
     ctx.fillStyle = COLORS.carRim;
     ctx.fillRect(-w * 0.25, -0.8, w * 0.5, 1.6);
 

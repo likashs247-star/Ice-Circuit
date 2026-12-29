@@ -157,8 +157,8 @@ window.IceCircuit.Game = class Game {
 
     const isPlaying = this.state === this.cfg.STATES.PLAYING;
     const controls = isPlaying && this.input ? this.input.getControls() : null;
-    const onRoad = this.track.isPointOnRoad(this.car.x, this.car.y);
-    this.car.update(dt, controls, isPlaying, onRoad);
+    const surface = this.track.getSurfaceAt(this.car.x, this.car.y);
+    this.car.update(dt, controls, isPlaying, surface);
 
     const speedKmh = this.car.getSpeedKmh();
     if (speedKmh !== this._lastReportedSpeed) {
@@ -217,14 +217,13 @@ window.IceCircuit.Game = class Game {
 
   _drawDiagnostics(ctx) {
     const { cfg } = this;
-    const onRoad = this.track.isPointOnRoad(this.car.x, this.car.y);
-    const surfaceLabel = onRoad ? "ON ICE ROAD" : "OFF ROAD";
+    const surfCfg = cfg.SURFACES[this.car.surface] || cfg.SURFACES.ice;
     const statusTags = [];
     if (this.car.isBoosting) statusTags.push("BOOST");
     if (this.car.isBraking) statusTags.push("BRAKE");
-    else if (this.car.isDrifting) statusTags.push("DRIFT");
+    else if (this.car.isDrifting) statusTags.push("SLIDE");
     const extra = statusTags.length ? `  •  ${statusTags.join(" / ")}` : "";
-    const text = `800×600 @ ${this.dpr.toFixed(1)}x DPR  •  ${surfaceLabel}${extra}`;
+    const text = `800×600 @ ${this.dpr.toFixed(1)}x DPR  •  ${surfCfg.label}${extra}`;
 
     ctx.save();
     ctx.font = '11px ui-monospace, Consolas, monospace';
@@ -250,7 +249,7 @@ window.IceCircuit.Game = class Game {
   _drawSpeedGauge(ctx) {
     const { cfg } = this;
     const panelW = 196;
-    const panelH = 48;
+    const panelH = 62;
     const x = cfg.CANVAS_WIDTH - panelW - 12;
     const y = cfg.CANVAS_HEIGHT - panelH - 10;
 
@@ -352,6 +351,33 @@ window.IceCircuit.Game = class Game {
     ctx.beginPath();
     ctx.arc(steerMid + steerOffset, steerY, 3.5, 0, Math.PI * 2);
     ctx.fill();
+
+    // Compact live Traction / Grip meter
+    const gripY = y + 51;
+    const gripPct = Math.round(this.car.tractionRatio * 100);
+    const gripBarX = barX + 34;
+    const gripBarW = barW - 64;
+    const isSlipping = this.car.slipAmount > 0.22;
+
+    ctx.font = '9px ui-monospace, Consolas, monospace';
+    ctx.fillStyle = isSlipping ? "#9df0ff" : cfg.COLORS.textMuted;
+    ctx.textAlign = "left";
+    ctx.fillText("GRIP", barX, gripY);
+
+    ctx.fillStyle = "rgba(255, 255, 255, 0.16)";
+    ctx.fillRect(gripBarX, gripY - 2.5, gripBarW, 5);
+
+    ctx.fillStyle =
+      this.car.surface === "black_ice"
+        ? "#9df0ff"
+        : isSlipping
+          ? "#ffd166"
+          : "#56e39f";
+    ctx.fillRect(gripBarX, gripY - 2.5, gripBarW * this.car.tractionRatio, 5);
+
+    ctx.fillStyle = cfg.COLORS.textLight;
+    ctx.textAlign = "right";
+    ctx.fillText(`${gripPct}%`, barX + barW, gripY);
 
     ctx.restore();
   }

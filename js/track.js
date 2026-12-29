@@ -42,6 +42,9 @@ window.IceCircuit.Track = class Track {
     // Start/finish line positioned along the lower straight
     this.startIndex = Math.floor(this.points.length * 0.08);
 
+    // Extra-slippery black-ice patches placed on sweeping corners
+    this.slickPatches = this._createSlickPatches();
+
     // Precompute decorative object positions safely clear of the road
     this.trees = this._placeTrees();
     this.rocks = this._placeRocks();
@@ -89,6 +92,56 @@ window.IceCircuit.Track = class Track {
    */
   isPointOnRoad(x, y) {
     return this.distanceToCenterline(x, y) <= this.roadHalfWidth;
+  }
+
+  /**
+   * Returns the surface type under (x, y) for the ice traction system:
+   * "black_ice" | "ice" | "curb" | "snow"
+   */
+  getSurfaceAt(x, y) {
+    // Check extra-slippery black-ice patches first
+    for (const patch of this.slickPatches) {
+      const dx = x - patch.x;
+      const dy = y - patch.y;
+      const cos = Math.cos(-patch.angle);
+      const sin = Math.sin(-patch.angle);
+      const lx = dx * cos - dy * sin;
+      const ly = dx * sin + dy * cos;
+      const norm = (lx * lx) / (patch.rx * patch.rx) + (ly * ly) / (patch.ry * patch.ry);
+      if (norm <= 1) {
+        return "black_ice";
+      }
+    }
+
+    const dist = this.distanceToCenterline(x, y);
+    if (dist <= this.roadHalfWidth) {
+      return "ice";
+    }
+    if (dist <= this.boundaryHalfWidth) {
+      return "curb";
+    }
+    return "snow";
+  }
+
+  _createSlickPatches() {
+    const n = this.points.length;
+    const placements = [
+      { frac: 0.22, side: 4, rx: 46, ry: 26 },
+      { frac: 0.49, side: -5, rx: 52, ry: 28 },
+      { frac: 0.77, side: 4, rx: 48, ry: 26 }
+    ];
+
+    return placements.map((item) => {
+      const p = this.points[Math.floor(item.frac * n)];
+      return {
+        x: p.x + p.nx * item.side,
+        y: p.y + p.ny * item.side,
+        angle: Math.atan2(p.ty, p.tx),
+        rx: item.rx,
+        ry: item.ry,
+        phase: item.frac * Math.PI * 2
+      };
+    });
   }
 
   /**
@@ -194,6 +247,7 @@ window.IceCircuit.Track = class Track {
 
     // 4. Icy road surface, gloss streaks, frost cracks & dashed racing line
     this._drawIcyRoad(ctx);
+    this._drawSlickPatches(ctx);
 
     // 5. Start/finish checkered line, grid slots, and spectator canopy
     this._drawStartingGrid(ctx);
@@ -470,6 +524,52 @@ window.IceCircuit.Track = class Track {
     ctx.stroke();
     ctx.setLineDash([]);
 
+    ctx.restore();
+  }
+
+  _drawSlickPatches(ctx) {
+    ctx.save();
+    for (const p of this.slickPatches) {
+      ctx.save();
+      ctx.translate(p.x, p.y);
+      ctx.rotate(p.angle);
+
+      // Smooth translucent dark-cyan black-ice sheen so players can spot slick zones
+      const grad = ctx.createRadialGradient(-p.rx * 0.2, -p.ry * 0.2, 4, 0, 0, p.rx);
+      grad.addColorStop(0, "rgba(218, 250, 255, 0.72)");
+      grad.addColorStop(0.5, "rgba(82, 168, 224, 0.58)");
+      grad.addColorStop(1, "rgba(42, 112, 168, 0.25)");
+
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.ellipse(0, 0, p.rx, p.ry, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Glossy diagonal specular highlight stripes
+      ctx.save();
+      ctx.beginPath();
+      ctx.ellipse(0, 0, p.rx, p.ry, 0, 0, Math.PI * 2);
+      ctx.clip();
+      ctx.fillStyle = "rgba(255, 255, 255, 0.36)";
+      ctx.beginPath();
+      ctx.moveTo(-p.rx * 0.65, -p.ry);
+      ctx.lineTo(-p.rx * 0.35, -p.ry);
+      ctx.lineTo(p.rx * 0.05, p.ry);
+      ctx.lineTo(-p.rx * 0.25, p.ry);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+
+      ctx.strokeStyle = "rgba(225, 250, 255, 0.65)";
+      ctx.lineWidth = 1.2;
+      ctx.setLineDash([6, 5]);
+      ctx.beginPath();
+      ctx.ellipse(0, 0, p.rx, p.ry, 0, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      ctx.restore();
+    }
     ctx.restore();
   }
 

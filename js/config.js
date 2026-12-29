@@ -17,29 +17,60 @@ window.IceCircuit.Config = {
     SPLINE_SAMPLES: 240
   },
 
+  // Surface traction profiles (controls grip, sliding, acceleration & drag)
+  SURFACES: {
+    ice: {
+      label: "ICE ROAD",
+      lateralGrip: 2.35,
+      throttleTraction: 0.78,
+      drag: 1.05,
+      maxSpeedFactor: 1.0
+    },
+    black_ice: {
+      label: "BLACK ICE",
+      lateralGrip: 0.92,
+      throttleTraction: 0.42,
+      drag: 0.52,
+      maxSpeedFactor: 1.06
+    },
+    curb: {
+      label: "CURB",
+      lateralGrip: 4.8,
+      throttleTraction: 0.92,
+      drag: 2.1,
+      maxSpeedFactor: 0.92
+    },
+    snow: {
+      label: "SNOW",
+      lateralGrip: 5.8,
+      throttleTraction: 0.65,
+      drag: 4.8,
+      maxSpeedFactor: 0.56
+    }
+  },
+
   // Player racing car dimensions, steering, acceleration, braking & ice grip
   CAR: {
     LENGTH: 40,
     WIDTH: 22,
-    MAX_SPEED: 235,
-    BOOST_MAX_SPEED: 320,
+    MAX_SPEED: 240,
+    BOOST_MAX_SPEED: 325,
     MAX_REVERSE: -95,
-    OFFROAD_MAX_SPEED: 130,
-    ACCELERATION: 340,
-    BOOST_ACCEL: 560,
-    BRAKE_DECEL: 540,
-    COAST_DRAG: 1.55,
-    OFFROAD_DRAG: 4.5,
-    TURN_RATE: 3.15,
+    OFFROAD_MAX_SPEED: 132,
+    ACCELERATION: 360,
+    BOOST_ACCEL: 580,
+    BRAKE_DECEL: 520,
+    COAST_DRAG: 1.05,
+    OFFROAD_DRAG: 4.8,
+    TURN_RATE: 3.25,
     STEER_RATE: 6.8,
     STEER_RETURN_RATE: 8.8,
     MAX_STEER_ANGLE: 0.52,
-    ICE_LATERAL_GRIP: 5.4,
-    HANDBRAKE_LATERAL_GRIP: 2.5,
-    OFFROAD_LATERAL_GRIP: 6.5,
+    HANDBRAKE_GRIP_MULT: 0.46,
     MAX_SPEED_KMH: 220,
-    EXHAUST_MAX_PARTICLES: 40,
-    SKID_MAX_POINTS: 110
+    EXHAUST_MAX_PARTICLES: 46,
+    SKID_MAX_POINTS: 130,
+    SPRAY_MAX_PARTICLES: 44
   },
 
   BACKGROUND: {

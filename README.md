@@ -82,6 +82,14 @@ Ice Circuit/
 - [x] Added forward/lateral velocity decomposition for crisp icy drift grip around track bends (looser drift on handbrake)
 - [x] Added live **L / R Steering indicator** inside the bottom-right speedometer panel
 
+## Phase 8 — Ice Traction System Checklist
+
+- [x] Added surface traction profiles (`ice`, `black_ice`, `curb`, `snow`) in `js/config.js`
+- [x] Added glossy translucent **black-ice patches** on key corners in `js/track.js` plus `getSurfaceAt(x, y)`
+- [x] Updated `js/car.js` so turning preserves momentum and slides laterally on slippery ice (and even further on black ice or while handbraking)
+- [x] Added sideways **frost & ice spray particles** and enhanced skid marks when sliding
+- [x] Added live **GRIP %** traction meter and surface label (`ICE ROAD`, `BLACK ICE`, `CURB`, `SNOW`) to the HUD gauge
+
 ## Running Locally
 
 Open `index.html` directly in a browser, or serve the folder with any static server:
