@@ -108,6 +108,14 @@ Ice Circuit/
 - [x] Added surface-matched spray particles in `js/car.js` (cyan frost, teal slush, white powder snow)
 - [x] Added a compact live **Surface Legend** bar in the top-left corner that highlights the active surface under the car
 
+## Phase 11 — Level 1: Basic Ice Racing Checklist
+
+- [x] Added modular `LEVELS` configuration in `js/config.js` (Level 1 beginner oval + Level 2 technical circuit ready for future phases)
+- [x] Built wide (`112px`), gentle **Level 1** track with directional guide arrows and no time limit (`NO TIMER`)
+- [x] Added checkpoint-based lap counter (`LAP 1/2`) and Lap transition banner
+- [x] Added calm, auto-advancing **learning tips** for Acceleration, Steering, and Braking/Drifting
+- [x] Added **Level 1 Complete** celebration overlay with **Drive Again** and **Main Menu** actions
+
 ## Running Locally
 
 Open `index.html` directly in a browser, or serve the folder with any static server:

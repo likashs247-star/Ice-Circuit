@@ -20,8 +20,8 @@
           <span class="hud-value" id="hud-status">MENU</span>
         </div>
         <div class="hud-item">
-          <span class="hud-label">LEVEL</span>
-          <span class="hud-value" id="hud-level">01</span>
+          <span class="hud-label">LAP</span>
+          <span class="hud-value" id="hud-lap">1/2</span>
         </div>
         <div class="hud-item">
           <span class="hud-label">SPEED</span>
@@ -39,14 +39,14 @@
         <!-- Start / Menu Overlay -->
         <section class="overlay" id="overlay-menu" aria-label="Main Menu">
           <div class="panel">
-            <p class="eyebrow">PHASE 10 &middot; DIFFERENT ICE SURFACES</p>
+            <p class="eyebrow">LEVEL 1 &middot; BASIC ICE RACING</p>
             <h1>ICE CIRCUIT</h1>
             <p class="subtitle">
-              Multiple icy road conditions across the track: slick Black Ice, heavy
-              Wet Slush, soft Snow Drifts, and high-grip Grit Ice — each altering traction.
+              Wide, beginner-friendly oval track with no timer. Practice smooth
+              acceleration, steering, and braking at your own pace over 2 laps.
             </p>
             <div class="actions">
-              <button class="btn btn-primary" id="btn-start" type="button">Start Game</button>
+              <button class="btn btn-primary" id="btn-start" type="button">Start Level 1</button>
             </div>
           </div>
         </section>
@@ -59,6 +59,22 @@
             <div class="actions">
               <button class="btn btn-primary" id="btn-resume" type="button">Resume</button>
               <button class="btn btn-secondary" id="btn-menu" type="button">Main Menu</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- Level Complete Overlay -->
+        <section class="overlay hidden" id="overlay-complete" aria-label="Level Complete">
+          <div class="panel">
+            <p class="eyebrow">LEVEL 1 COMPLETE</p>
+            <h2>Nice Driving!</h2>
+            <p class="subtitle">
+              You finished 2 smooth laps with no time pressure and mastered
+              acceleration, steering, and braking on ice.
+            </p>
+            <div class="actions">
+              <button class="btn btn-primary" id="btn-replay" type="button">Drive Again</button>
+              <button class="btn btn-secondary" id="btn-complete-menu" type="button">Main Menu</button>
             </div>
           </div>
         </section>

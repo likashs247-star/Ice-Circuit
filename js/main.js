@@ -6,36 +6,41 @@
 
   const canvas = document.getElementById("game-canvas");
   const hudStatus = document.getElementById("hud-status");
-  const hudLevel = document.getElementById("hud-level");
+  const hudLap = document.getElementById("hud-lap");
   const hudSpeed = document.getElementById("hud-speed");
 
   const overlayMenu = document.getElementById("overlay-menu");
   const overlayPause = document.getElementById("overlay-pause");
+  const overlayComplete = document.getElementById("overlay-complete");
 
   const btnStart = document.getElementById("btn-start");
   const btnResume = document.getElementById("btn-resume");
   const btnMenu = document.getElementById("btn-menu");
+  const btnReplay = document.getElementById("btn-replay");
+  const btnCompleteMenu = document.getElementById("btn-complete-menu");
   const btnReset = document.getElementById("btn-reset");
   const btnPause = document.getElementById("btn-pause");
   const btnBrake = document.getElementById("btn-brake");
   const btnBoost = document.getElementById("btn-boost");
 
   function syncUI(snapshot) {
-    const { state, level, speedKmh } = snapshot;
+    const { state, lap, targetLaps, speedKmh } = snapshot;
 
     hudStatus.textContent = state;
-    hudLevel.textContent = String(level).padStart(2, "0");
+    hudLap.textContent = `${lap}/${targetLaps}`;
     hudSpeed.textContent = `${speedKmh} km/h`;
 
     const isMenu = state === Config.STATES.MENU;
     const isPlaying = state === Config.STATES.PLAYING;
     const isPaused = state === Config.STATES.PAUSED;
+    const isComplete = state === Config.STATES.COMPLETE;
 
     overlayMenu.classList.toggle("hidden", !isMenu);
     overlayPause.classList.toggle("hidden", !isPaused);
+    overlayComplete.classList.toggle("hidden", !isComplete);
 
-    btnReset.disabled = isMenu;
-    btnPause.disabled = isMenu;
+    btnReset.disabled = isMenu || isComplete;
+    btnPause.disabled = isMenu || isComplete;
     btnBrake.disabled = !isPlaying;
     btnBoost.disabled = !isPlaying;
     btnPause.textContent = isPaused ? "Resume" : "Pause";
@@ -64,7 +69,7 @@
   const input = new InputHandler({
     onReset: () => {
       if (game.state === Config.STATES.PLAYING) {
-        game.resetCar();
+        game.resetCar(false);
       }
     },
     onTogglePause: () => game.togglePause()
@@ -75,7 +80,9 @@
   btnStart.addEventListener("click", () => game.startGame());
   btnResume.addEventListener("click", () => game.togglePause());
   btnMenu.addEventListener("click", () => game.returnToMenu());
-  btnReset.addEventListener("click", () => game.resetCar());
+  btnReplay.addEventListener("click", () => game.startGame());
+  btnCompleteMenu.addEventListener("click", () => game.returnToMenu());
+  btnReset.addEventListener("click", () => game.resetCar(false));
   btnPause.addEventListener("click", () => game.togglePause());
 
   bindHoldButton(btnBrake, "brake", input);

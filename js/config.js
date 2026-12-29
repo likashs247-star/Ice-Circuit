@@ -10,11 +10,83 @@ window.IceCircuit.Config = {
   CANVAS_HEIGHT: 600,
   MAX_DPR: 2,
 
-  // Track geometry settings
+  // Track geometry defaults
   TRACK: {
-    ROAD_WIDTH: 92,
+    ROAD_WIDTH: 112,
     CURB_WIDTH: 10,
     SPLINE_SAMPLES: 240
+  },
+
+  // Modular level definitions (Level 1 = relaxed beginner track with no timer)
+  LEVELS: {
+    1: {
+      id: 1,
+      name: "Basic Ice Racing",
+      roadWidth: 112,
+      curbWidth: 10,
+      targetLaps: 2,
+      noTimer: true,
+      showGuideArrows: true,
+      controlPoints: [
+        { x: 265, y: 468 },
+        { x: 420, y: 470 },
+        { x: 565, y: 464 },
+        { x: 668, y: 400 },
+        { x: 678, y: 295 },
+        { x: 642, y: 185 },
+        { x: 540, y: 132 },
+        { x: 400, y: 128 },
+        { x: 255, y: 134 },
+        { x: 148, y: 192 },
+        { x: 120, y: 300 },
+        { x: 138, y: 408 }
+      ],
+      surfaces: [
+        // Extra-grip grit ice near start so learning throttle & braking feels confident
+        { type: "frosted", frac: 0.03, side: 0, rx: 56, ry: 34 },
+        // Gentle slick ice teaser on the back curve
+        { type: "black_ice", frac: 0.52, side: 4, rx: 46, ry: 24 },
+        // Mild slush patch off the ideal inner line
+        { type: "slush", frac: 0.31, side: 20, rx: 38, ry: 20 },
+        // Soft snow drift on the far outer edge
+        { type: "powder", frac: 0.78, side: 22, rx: 40, ry: 20 }
+      ]
+    },
+    2: {
+      id: 2,
+      name: "Arctic Circuit",
+      roadWidth: 92,
+      curbWidth: 10,
+      targetLaps: 3,
+      noTimer: false,
+      showGuideArrows: false,
+      controlPoints: [
+        { x: 250, y: 478 },
+        { x: 400, y: 482 },
+        { x: 560, y: 476 },
+        { x: 670, y: 432 },
+        { x: 682, y: 332 },
+        { x: 616, y: 254 },
+        { x: 664, y: 162 },
+        { x: 572, y: 112 },
+        { x: 432, y: 132 },
+        { x: 332, y: 192 },
+        { x: 224, y: 122 },
+        { x: 122, y: 158 },
+        { x: 112, y: 288 },
+        { x: 136, y: 422 }
+      ],
+      surfaces: [
+        { type: "black_ice", frac: 0.22, side: 4, rx: 46, ry: 25 },
+        { type: "black_ice", frac: 0.77, side: 4, rx: 46, ry: 25 },
+        { type: "slush", frac: 0.36, side: -4, rx: 44, ry: 24 },
+        { type: "slush", frac: 0.64, side: 5, rx: 40, ry: 22 },
+        { type: "powder", frac: 0.49, side: -14, rx: 48, ry: 26 },
+        { type: "powder", frac: 0.89, side: 14, rx: 42, ry: 23 },
+        { type: "frosted", frac: 0.02, side: 0, rx: 48, ry: 30 },
+        { type: "frosted", frac: 0.57, side: 0, rx: 44, ry: 26 }
+      ]
+    }
   },
 
   // Surface traction profiles (controls grip, sliding, acceleration, drag & visuals)
@@ -131,7 +203,8 @@ window.IceCircuit.Config = {
   STATES: {
     MENU: "MENU",
     PLAYING: "PLAYING",
-    PAUSED: "PAUSED"
+    PAUSED: "PAUSED",
+    COMPLETE: "COMPLETE"
   },
 
   COLORS: {

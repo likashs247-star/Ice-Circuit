@@ -1,7 +1,7 @@
 /**
  * Ice Circuit — Core Game Controller
- * Phase 4: Integrates the snowy Ice Circuit track with the animated player
- * racing car, continuous input controls, live speed HUD, and snowfall.
+ * Phase 11: Level 1 (Basic Ice Racing) — wide beginner circuit with NO timer,
+ * checkpoint-based lap tracking, gentle interactive control tips, and completion screen.
  */
 window.IceCircuit = window.IceCircuit || {};
 
@@ -13,7 +13,8 @@ window.IceCircuit.Game = class Game {
     this.onStateChange = onStateChange || (() => {});
 
     this.state = this.cfg.STATES.MENU;
-    this.level = 1;
+    this.levelId = 1;
+    this.levelDef = this.cfg.LEVELS[this.levelId];
     this.input = null;
 
     // Logical viewport size & current backing scale
@@ -21,15 +22,31 @@ window.IceCircuit.Game = class Game {
     this.renderWidth = this.cfg.CANVAS_WIDTH;
     this.renderHeight = this.cfg.CANVAS_HEIGHT;
 
-    // Initialize the racing track & spawn the player car on the start/finish line
-    this.track = new window.IceCircuit.Track();
+    // Initialize the racing track for Level 1 & spawn car on start/finish grid
+    this.track = new window.IceCircuit.Track(this.levelDef);
     const start = this.track.getStartTransform();
     this.car = new window.IceCircuit.Car(start.x, start.y, start.angle);
+
+    // Lap progression (no time pressure on Level 1!)
+    this.lap = 1;
+    this.targetLaps = this.levelDef.targetLaps;
+    this.nextCheckpoint = 0;
+    this._passedAllCheckpoints = false;
+    this._wasAtStartLine = true;
+    this._lapBannerTimer = 0;
+
+    // Gentle guided learning progress (tracks which basic controls player tried)
+    this.tips = {
+      accelerated: false,
+      steered: false,
+      braked: false
+    };
 
     // Gentle snowfall drifting over the winter circuit
     this._snowflakes = this._createSnowflakes(this.cfg.BACKGROUND.SNOW_COUNT);
 
     this._lastReportedSpeed = -1;
+    this._lastReportedLap = -1;
     this._rafId = null;
     this._lastTime = 0;
     this._elapsed = 0;
@@ -42,10 +59,6 @@ window.IceCircuit.Game = class Game {
     this.input = inputHandler;
   }
 
-  /**
-   * Adjusts canvas backing resolution to match container size and devicePixelRatio
-   * while preserving the virtual CANVAS_WIDTH x CANVAS_HEIGHT coordinate space.
-   */
   resize() {
     const parent = this.canvas.parentElement;
     if (!parent) return;
@@ -79,7 +92,7 @@ window.IceCircuit.Game = class Game {
   }
 
   startGame() {
-    this.resetCar();
+    this.resetCar(true);
     this.state = this.cfg.STATES.PLAYING;
     this._notify();
   }
@@ -98,22 +111,38 @@ window.IceCircuit.Game = class Game {
   returnToMenu() {
     this.state = this.cfg.STATES.MENU;
     this.input?.clearControls();
-    this.resetCar();
+    this.resetCar(true);
     this._notify();
   }
 
-  resetCar() {
+  resetCar(resetRace = false) {
     const start = this.track.getStartTransform();
     this.car.reset(start.x, start.y, start.angle);
+
+    if (resetRace) {
+      this.lap = 1;
+      this.targetLaps = this.levelDef.targetLaps;
+      this.nextCheckpoint = 0;
+      this._passedAllCheckpoints = false;
+      this._wasAtStartLine = true;
+      this._lapBannerTimer = 0;
+      this.tips.accelerated = false;
+      this.tips.steered = false;
+      this.tips.braked = false;
+    }
     this._notify();
   }
 
   _notify() {
     const speedKmh = this.car.getSpeedKmh();
     this._lastReportedSpeed = speedKmh;
+    this._lastReportedLap = this.lap;
     this.onStateChange({
       state: this.state,
-      level: this.level,
+      level: this.levelId,
+      levelName: this.levelDef.name,
+      lap: this.lap,
+      targetLaps: this.targetLaps,
       speedKmh
     });
   }
@@ -155,15 +184,73 @@ window.IceCircuit.Game = class Game {
     this._elapsed += dt;
     this._updateSnow(dt);
 
+    if (this._lapBannerTimer > 0) {
+      this._lapBannerTimer = Math.max(0, this._lapBannerTimer - dt);
+    }
+
     const isPlaying = this.state === this.cfg.STATES.PLAYING;
     const controls = isPlaying && this.input ? this.input.getControls() : null;
     const surface = this.track.getSurfaceAt(this.car.x, this.car.y);
     this.car.update(dt, controls, isPlaying, surface);
 
+    if (isPlaying) {
+      this._updateLearningTips(controls);
+      this._updateLapProgress();
+    }
+
     const speedKmh = this.car.getSpeedKmh();
-    if (speedKmh !== this._lastReportedSpeed) {
+    if (speedKmh !== this._lastReportedSpeed || this.lap !== this._lastReportedLap) {
       this._notify();
     }
+  }
+
+  _updateLearningTips(controls) {
+    if (!controls) return;
+    if (!this.tips.accelerated && this.car.speed > 75) {
+      this.tips.accelerated = true;
+    }
+    if (this.tips.accelerated && !this.tips.steered && Math.abs(this.car.steerNormalized) > 0.35) {
+      this.tips.steered = true;
+    }
+    if (this.tips.steered && !this.tips.braked && controls.brake) {
+      this.tips.braked = true;
+    }
+  }
+
+  _updateLapProgress() {
+    if (!this._passedAllCheckpoints) {
+      if (this.track.isAtCheckpoint(this.nextCheckpoint, this.car.x, this.car.y)) {
+        this.nextCheckpoint += 1;
+        if (this.nextCheckpoint >= this.track.checkpoints.length) {
+          this._passedAllCheckpoints = true;
+        }
+      }
+    }
+
+    const atStart = this.track.isAtStartLine(this.car.x, this.car.y);
+    if (atStart && !this._wasAtStartLine && this._passedAllCheckpoints) {
+      if (this.lap >= this.targetLaps) {
+        // Finished Level 1!
+        this.state = this.cfg.STATES.COMPLETE;
+        this.input?.clearControls();
+        this._notify();
+      } else {
+        this.lap += 1;
+        this.nextCheckpoint = 0;
+        this._passedAllCheckpoints = false;
+        this._lapBannerTimer = 1.8;
+        this._notify();
+      }
+    }
+    this._wasAtStartLine = atStart;
+  }
+
+  _getCurrentTipText() {
+    if (this.state !== this.cfg.STATES.PLAYING) return null;
+    if (!this.tips.accelerated) return "TIP 1/3  •  Hold W or ↑ to Accelerate smoothly";
+    if (!this.tips.steered) return "TIP 2/3  •  Steer with A / D or ← / → around the bend";
+    if (!this.tips.braked) return "TIP 3/3  •  Hold Space to Brake or Drift through turns";
+    return null;
   }
 
   _updateSnow(dt) {
@@ -185,7 +272,6 @@ window.IceCircuit.Game = class Game {
     const w = cfg.CANVAS_WIDTH;
     const h = cfg.CANVAS_HEIGHT;
 
-    // Scale virtual 800x600 coordinate space to the backing buffer
     const scaleX = this.renderWidth / w;
     const scaleY = this.renderHeight / h;
     ctx.setTransform(scaleX, 0, 0, scaleY, 0, 0);
@@ -199,8 +285,11 @@ window.IceCircuit.Game = class Game {
     // 3. Soft drifting snowfall overlay
     this._drawSnow(ctx);
 
-    // 4. Compact HUD overlays: surface legend, diagnostics & speed/drift gauge
+    // 4. Compact HUD overlays
     this._drawSurfaceLegend(ctx);
+    this._drawLevelBadge(ctx);
+    this._drawLearningTip(ctx);
+    this._drawLapBanner(ctx);
     this._drawDiagnostics(ctx);
     this._drawSpeedGauge(ctx);
   }
@@ -213,6 +302,93 @@ window.IceCircuit.Game = class Game {
       ctx.arc(f.x, f.y, f.radius, 0, Math.PI * 2);
       ctx.fill();
     }
+    ctx.restore();
+  }
+
+  _drawLevelBadge(ctx) {
+    const { cfg } = this;
+    const modeText = this.levelDef.noTimer ? "NO TIMER" : "TIMED";
+    const text = `LVL ${String(this.levelId).padStart(2, "0")}  •  LAP ${this.lap}/${this.targetLaps}  •  ${modeText}`;
+
+    ctx.save();
+    ctx.font = 'bold 10px ui-monospace, Consolas, monospace';
+    const pillW = Math.ceil(ctx.measureText(text).width + 20);
+    const x = cfg.CANVAS_WIDTH - pillW - 12;
+    const y = 10;
+
+    ctx.fillStyle = cfg.COLORS.hudPlate;
+    ctx.beginPath();
+    if (ctx.roundRect) {
+      ctx.roundRect(x, y, pillW, 22, 6);
+    } else {
+      ctx.rect(x, y, pillW, 22);
+    }
+    ctx.fill();
+
+    ctx.fillStyle = cfg.COLORS.textLight;
+    ctx.textAlign = "left";
+    ctx.textBaseline = "middle";
+    ctx.fillText(text, x + 10, y + 11);
+    ctx.restore();
+  }
+
+  _drawLearningTip(ctx) {
+    const tip = this._getCurrentTipText();
+    if (!tip) return;
+
+    const { cfg } = this;
+    ctx.save();
+    ctx.font = 'bold 11px "Segoe UI", system-ui, sans-serif';
+    const pillW = Math.ceil(ctx.measureText(tip).width + 28);
+    const x = (cfg.CANVAS_WIDTH - pillW) / 2;
+    const y = 40;
+
+    ctx.fillStyle = "rgba(8, 28, 46, 0.82)";
+    ctx.beginPath();
+    if (ctx.roundRect) {
+      ctx.roundRect(x, y, pillW, 24, 12);
+    } else {
+      ctx.rect(x, y, pillW, 24);
+    }
+    ctx.fill();
+
+    ctx.strokeStyle = "rgba(92, 225, 255, 0.45)";
+    ctx.lineWidth = 1;
+    ctx.stroke();
+
+    ctx.fillStyle = "#e8f7ff";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(tip, cfg.CANVAS_WIDTH / 2, y + 12);
+    ctx.restore();
+  }
+
+  _drawLapBanner(ctx) {
+    if (this._lapBannerTimer <= 0) return;
+
+    const { cfg } = this;
+    const alpha = Math.min(1, this._lapBannerTimer / 0.5);
+    const text = `LAP ${this.lap} OF ${this.targetLaps}`;
+
+    ctx.save();
+    ctx.font = 'bold 20px "Segoe UI", system-ui, sans-serif';
+    const pillW = 190;
+    const x = (cfg.CANVAS_WIDTH - pillW) / 2;
+    const y = cfg.CANVAS_HEIGHT * 0.44;
+
+    ctx.fillStyle = `rgba(8, 28, 46, ${(alpha * 0.84).toFixed(3)})`;
+    ctx.beginPath();
+    if (ctx.roundRect) {
+      ctx.roundRect(x, y, pillW, 38, 10);
+    } else {
+      ctx.rect(x, y, pillW, 38);
+    }
+    ctx.fill();
+
+    ctx.fillStyle = `rgba(157, 240, 255, ${alpha.toFixed(3)})`;
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(text, cfg.CANVAS_WIDTH / 2, y + 19);
     ctx.restore();
   }
 
@@ -394,11 +570,9 @@ window.IceCircuit.Game = class Game {
     ctx.fillStyle = "rgba(255, 255, 255, 0.16)";
     ctx.fillRect(steerMid - steerMaxSpan, steerY - 2, steerMaxSpan * 2, 4);
 
-    // Center tick
     ctx.fillStyle = "rgba(255, 255, 255, 0.5)";
     ctx.fillRect(steerMid - 0.75, steerY - 4, 1.5, 8);
 
-    // Active steering indicator dot
     ctx.fillStyle = Math.abs(this.car.steerNormalized) > 0.08 ? "#7ae8ff" : "#b6d8eb";
     ctx.beginPath();
     ctx.arc(steerMid + steerOffset, steerY, 3.5, 0, Math.PI * 2);

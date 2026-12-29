@@ -8,30 +8,30 @@
 window.IceCircuit = window.IceCircuit || {};
 
 window.IceCircuit.Track = class Track {
-  constructor() {
+  constructor(levelDef) {
     this.cfg = window.IceCircuit.Config;
-    this.roadWidth = this.cfg.TRACK.ROAD_WIDTH;
-    this.roadHalfWidth = this.roadWidth / 2;
-    this.curbWidth = this.cfg.TRACK.CURB_WIDTH;
-    this.boundaryHalfWidth = this.roadHalfWidth + this.curbWidth;
 
-    // Closed-loop racing circuit control points (logical 800x600 space)
-    this.controlPoints = [
-      { x: 250, y: 478 },
-      { x: 400, y: 482 },
-      { x: 560, y: 476 },
-      { x: 670, y: 432 },
-      { x: 682, y: 332 },
-      { x: 616, y: 254 },
-      { x: 664, y: 162 },
-      { x: 572, y: 112 },
-      { x: 432, y: 132 },
-      { x: 332, y: 192 },
-      { x: 224, y: 122 },
-      { x: 122, y: 158 },
-      { x: 112, y: 288 },
-      { x: 136, y: 422 }
-    ];
+    // Offscreen static track layer (2x resolution for crispness on high-DPI screens)
+    this._cacheScale = 2;
+    this._cacheCanvas = document.createElement("canvas");
+    this._cacheCanvas.width = this.cfg.CANVAS_WIDTH * this._cacheScale;
+    this._cacheCanvas.height = this.cfg.CANVAS_HEIGHT * this._cacheScale;
+
+    this.loadLevel(levelDef || this.cfg.LEVELS[1]);
+  }
+
+  /**
+   * Loads a level definition, rebuilds geometry/scenery, and re-bakes the track canvas.
+   */
+  loadLevel(levelDef) {
+    this.levelDef = levelDef || this.cfg.LEVELS[1];
+    this.roadWidth = this.levelDef.roadWidth || this.cfg.TRACK.ROAD_WIDTH;
+    this.roadHalfWidth = this.roadWidth / 2;
+    this.curbWidth = this.levelDef.curbWidth || this.cfg.TRACK.CURB_WIDTH;
+    this.boundaryHalfWidth = this.roadHalfWidth + this.curbWidth;
+    this.showGuideArrows = !!this.levelDef.showGuideArrows;
+
+    this.controlPoints = this.levelDef.controlPoints;
 
     this.points = this._sampleClosedSpline(
       this.controlPoints,
@@ -42,8 +42,11 @@ window.IceCircuit.Track = class Track {
     // Start/finish line positioned along the lower straight
     this.startIndex = Math.floor(this.points.length * 0.08);
 
+    // 4 evenly spaced checkpoint gates for accurate lap counting
+    this.checkpoints = this._createCheckpoints();
+
     // Distinct icy road surface zones (black ice, wet slush, snow drift, grit ice)
-    this.surfaceZones = this._createSurfaceZones();
+    this.surfaceZones = this._createSurfaceZones(this.levelDef.surfaces || []);
 
     // Precompute decorative object positions safely clear of the road
     this.trees = this._placeTrees();
@@ -52,12 +55,44 @@ window.IceCircuit.Track = class Track {
     this.lamps = this._placeLamps();
     this.chevrons = this._placeCornerChevrons();
 
-    // Offscreen static track layer (2x resolution for crispness on high-DPI screens)
-    this._cacheScale = 2;
-    this._cacheCanvas = document.createElement("canvas");
-    this._cacheCanvas.width = this.cfg.CANVAS_WIDTH * this._cacheScale;
-    this._cacheCanvas.height = this.cfg.CANVAS_HEIGHT * this._cacheScale;
     this._bakeStaticTrack();
+  }
+
+  _createCheckpoints() {
+    const n = this.points.length;
+    const fractions = [0.25, 0.5, 0.75];
+    return fractions.map((frac) => {
+      const idx = (this.startIndex + Math.floor(n * frac)) % n;
+      const p = this.points[idx];
+      return {
+        x: p.x,
+        y: p.y,
+        tx: p.tx,
+        ty: p.ty,
+        radius: this.roadHalfWidth + 28
+      };
+    });
+  }
+
+  /**
+   * Returns true if (x, y) is crossing the start/finish line zone.
+   */
+  isAtStartLine(x, y) {
+    const p = this.points[this.startIndex];
+    const dx = x - p.x;
+    const dy = y - p.y;
+    const along = Math.abs(dx * p.tx + dy * p.ty);
+    const across = Math.abs(dx * p.nx + dy * p.ny);
+    return along <= 24 && across <= this.boundaryHalfWidth + 14;
+  }
+
+  /**
+   * Returns true if (x, y) is within the specified checkpoint gate.
+   */
+  isAtCheckpoint(index, x, y) {
+    const cp = this.checkpoints[index];
+    if (!cp) return false;
+    return Math.hypot(x - cp.x, y - cp.y) <= cp.radius;
   }
 
   /**
@@ -123,26 +158,8 @@ window.IceCircuit.Track = class Track {
     return "snow";
   }
 
-  _createSurfaceZones() {
+  _createSurfaceZones(placements) {
     const n = this.points.length;
-    const placements = [
-      // Mirror Black Ice (ultra-slippery on sweeping turns)
-      { type: "black_ice", frac: 0.22, side: 4, rx: 46, ry: 25 },
-      { type: "black_ice", frac: 0.77, side: 4, rx: 46, ry: 25 },
-
-      // Wet Slush / Melted Ice (heavy drag, splashes)
-      { type: "slush", frac: 0.36, side: -4, rx: 44, ry: 24 },
-      { type: "slush", frac: 0.64, side: 5, rx: 40, ry: 22 },
-
-      // Wind-blown Snow Drift / Powder on road (slows & cushions)
-      { type: "powder", frac: 0.49, side: -14, rx: 48, ry: 26 },
-      { type: "powder", frac: 0.89, side: 14, rx: 42, ry: 23 },
-
-      // Frosted / Gritted Ice (extra grip & crisp acceleration!)
-      { type: "frosted", frac: 0.02, side: 0, rx: 48, ry: 30 },
-      { type: "frosted", frac: 0.57, side: 0, rx: 44, ry: 26 }
-    ];
-
     return placements.map((item) => {
       const p = this.points[Math.floor(item.frac * n)];
       return {
@@ -261,6 +278,9 @@ window.IceCircuit.Track = class Track {
     // 4. Icy road surface, gloss streaks, frost cracks & special surface zones
     this._drawIcyRoad(ctx);
     this._drawSurfaceZones(ctx);
+    if (this.showGuideArrows) {
+      this._drawGuideArrows(ctx);
+    }
 
     // 5. Start/finish checkered line, grid slots, and spectator canopy
     this._drawStartingGrid(ctx);
@@ -650,6 +670,32 @@ window.IceCircuit.Track = class Track {
         ctx.stroke();
       }
 
+      ctx.restore();
+    }
+    ctx.restore();
+  }
+
+  _drawGuideArrows(ctx) {
+    const n = this.points.length;
+    ctx.save();
+    ctx.strokeStyle = "rgba(255, 255, 255, 0.52)";
+    ctx.lineWidth = 3;
+    ctx.lineCap = "round";
+    ctx.lineJoin = "round";
+
+    for (let i = 0; i < 6; i++) {
+      const frac = (i / 6 + 0.14) % 1;
+      const p = this.points[Math.floor(frac * n)];
+      const angle = Math.atan2(p.ty, p.tx);
+
+      ctx.save();
+      ctx.translate(p.x, p.y);
+      ctx.rotate(angle);
+      ctx.beginPath();
+      ctx.moveTo(-7, -9);
+      ctx.lineTo(5, 0);
+      ctx.lineTo(-7, 9);
+      ctx.stroke();
       ctx.restore();
     }
     ctx.restore();
