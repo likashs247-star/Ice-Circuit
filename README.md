@@ -11,8 +11,9 @@ Ice Circuit/
 ├── css/
 │   └── styles.css      # Theme, layout, HUD, overlays, and responsive styles
 ├── js/
-│   ├── config.js       # Canvas dimensions, grid settings, states, and palette
-│   ├── input.js        # Keyboard input handler (Arrows/WASD, R, P/Esc)
+│   ├── config.js       # Canvas dimensions, track settings, states, and palette
+│   ├── track.js        # Closed-loop ice racing track, curbs, and snowy scenery
+│   ├── input.js        # Keyboard handler (Arrows/WASD, R, P/Esc)
 │   ├── game.js         # Core game loop, state management, and canvas renderer
 │   └── main.js         # Entry point wiring DOM controls, input, and game
 └── assets/
@@ -36,6 +37,16 @@ Ice Circuit/
 - [x] Built layered arctic background with aurora glow, subtle dot blueprint, vignette, and drifting frost particles
 - [x] Added beveled ice-circuit board plate and animated glowing circuit traces with traveling energy pulses
 - [x] Added bottom screen readout (`SCREEN 800×600 @ DPR` and live `CELL`)
+
+## Phase 3 — Ice Track Design Checklist
+
+- [x] Built smooth closed-loop Catmull-Rom racing circuit in `js/track.js`
+- [x] Designed glacier-ice road with polished center sheen, skate/tire grooves, frost cracks, and dashed center line
+- [x] Added raised snow banks and alternating red/white striped racing curbs along both road boundaries
+- [x] Added checkered start/finish line, painted starting grid slots, and glowing gantry pillars
+- [x] Added snowy surroundings with sculpted snow drifts, frozen infield pond, snow-capped pine trees, icy rocks, glowing crystals, corner chevrons, pit canopy, and pulsing trackside lamps
+- [x] Pre-baked static track layer to an offscreen 2× canvas for crisp, smooth 60 FPS rendering
+- [x] Added `getStartTransform()` and `isPointOnRoad(x, y)` helpers ready for Phase 4 car physics
 
 ## Running Locally
 

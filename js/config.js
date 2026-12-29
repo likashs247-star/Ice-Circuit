@@ -1,6 +1,6 @@
 /**
  * Ice Circuit — Configuration & Constants
- * Phase 2: Logical game resolution, DPR cap, and background atmosphere config.
+ * Phase 3: Logical game resolution, DPR cap, snowy landscape, and icy track palette.
  */
 window.IceCircuit = window.IceCircuit || {};
 
@@ -10,15 +10,17 @@ window.IceCircuit.Config = {
   CANVAS_HEIGHT: 600,
   MAX_DPR: 2,
 
-  GRID_COLS: 8,
-  GRID_ROWS: 6,
-  TILE_SIZE: 72,
-
-  START_POS: { col: 1, row: 2 },
+  // Track geometry settings
+  TRACK: {
+    ROAD_WIDTH: 92,
+    CURB_WIDTH: 10,
+    SPLINE_SAMPLES: 240,
+    MOVE_STEP: 24
+  },
 
   BACKGROUND: {
-    FROST_PARTICLE_COUNT: 34,
-    PULSE_SPEED: 1.8
+    SNOW_COUNT: 46,
+    PULSE_SPEED: 2.2
   },
 
   STATES: {
@@ -28,22 +30,49 @@ window.IceCircuit.Config = {
   },
 
   COLORS: {
-    bgTop: "#0a1f33",
-    bgMid: "#071625",
-    bgBottom: "#040d17",
-    horizonGlow: "rgba(62, 198, 240, 0.16)",
-    vignette: "rgba(2, 7, 14, 0.58)",
-    boardPlate: "rgba(10, 29, 46, 0.82)",
-    boardBorder: "rgba(125, 226, 255, 0.44)",
-    boardInnerGlow: "rgba(92, 225, 255, 0.14)",
-    tileFill: "rgba(24, 62, 94, 0.38)",
-    tileAlt: "rgba(33, 79, 115, 0.32)",
-    gridLine: "rgba(135, 228, 255, 0.16)",
-    circuitTrace: "rgba(92, 225, 255, 0.28)",
-    circuitPulse: "rgba(176, 245, 255, 0.85)",
-    puckCore: "#9df0ff",
-    puckEdge: "#21a9d1",
-    puckGlow: "rgba(92, 225, 255, 0.55)",
-    textMuted: "#8eb4c9"
+    // Snowy landscape
+    snowLight: "#eef8ff",
+    snowMid: "#d4ecfa",
+    snowDeep: "#b1d4ec",
+    snowShadow: "rgba(92, 134, 170, 0.22)",
+    pondLight: "#8ed8f5",
+    pondDeep: "#56a8d6",
+
+    // Icy racing road
+    roadEdge: "#3b76a3",
+    roadBase: "#7fc4e8",
+    roadMid: "#a6ddf7",
+    roadGlint: "rgba(255, 255, 255, 0.42)",
+    roadCrack: "rgba(255, 255, 255, 0.34)",
+    centerLine: "rgba(255, 255, 255, 0.65)",
+
+    // Road boundaries (curbs & rails)
+    curbA: "#e84a5f",
+    curbB: "#f6fbff",
+    barrierOuter: "#1d4466",
+    barrierTop: "#8be5ff",
+
+    // Scenery & decorative objects
+    treeShadow: "rgba(42, 82, 118, 0.24)",
+    treeDark: "#1c544e",
+    treeMid: "#287268",
+    treeSnow: "#f2fbff",
+    rockDark: "#5e89ab",
+    rockMid: "#89b7d6",
+    rockLight: "#dcf2ff",
+    crystalCore: "#9cf3ff",
+    crystalEdge: "#2ea8d6",
+    lampGlow: "rgba(255, 232, 148, 0.55)",
+    lampCore: "#fff5c2",
+
+    // Player test marker
+    puckCore: "#5ce1ff",
+    puckEdge: "#1172a3",
+    puckGlow: "rgba(17, 114, 163, 0.45)",
+
+    // Subtle overlay UI text on canvas
+    hudPlate: "rgba(8, 28, 46, 0.72)",
+    textLight: "#e8f7ff",
+    textMuted: "#b6d8eb"
   }
 };
