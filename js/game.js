@@ -45,6 +45,14 @@ window.IceCircuit.Game = class Game {
     // Gentle snowfall drifting over the winter circuit
     this._snowflakes = this._createSnowflakes(this.cfg.BACKGROUND.SNOW_COUNT);
 
+    // Celebratory finish-line confetti burst
+    this._confetti = [];
+
+    // Run stats shown on the winning message overlay
+    this.topSpeedKmh = 0;
+    this.driftCount = 0;
+    this._wasDrifting = false;
+
     this._lastReportedSpeed = -1;
     this._lastReportedLap = -1;
     this._rafId = null;
@@ -91,10 +99,24 @@ window.IceCircuit.Game = class Game {
     }
   }
 
-  startGame() {
+  startGame(levelId) {
+    if (levelId && this.cfg.LEVELS[levelId]) {
+      this.levelId = levelId;
+      this.levelDef = this.cfg.LEVELS[levelId];
+      this.track.loadLevel(this.levelDef);
+    }
     this.resetCar(true);
     this.state = this.cfg.STATES.PLAYING;
     this._notify();
+  }
+
+  nextLevel() {
+    const nextId = this.levelId + 1;
+    if (this.cfg.LEVELS[nextId]) {
+      this.startGame(nextId);
+    } else {
+      this.startGame(1);
+    }
   }
 
   togglePause() {
@@ -126,6 +148,10 @@ window.IceCircuit.Game = class Game {
       this._passedAllCheckpoints = false;
       this._wasAtStartLine = true;
       this._lapBannerTimer = 0;
+      this._confetti.length = 0;
+      this.topSpeedKmh = 0;
+      this.driftCount = 0;
+      this._wasDrifting = false;
       this.tips.accelerated = false;
       this.tips.steered = false;
       this.tips.braked = false;
@@ -141,9 +167,12 @@ window.IceCircuit.Game = class Game {
       state: this.state,
       level: this.levelId,
       levelName: this.levelDef.name,
+      hasNextLevel: !!this.cfg.LEVELS[this.levelId + 1],
       lap: this.lap,
       targetLaps: this.targetLaps,
-      speedKmh
+      speedKmh,
+      topSpeedKmh: this.topSpeedKmh,
+      driftCount: this.driftCount
     });
   }
 
@@ -183,6 +212,7 @@ window.IceCircuit.Game = class Game {
 
     this._elapsed += dt;
     this._updateSnow(dt);
+    this._updateConfetti(dt);
 
     if (this._lapBannerTimer > 0) {
       this._lapBannerTimer = Math.max(0, this._lapBannerTimer - dt);
@@ -194,6 +224,11 @@ window.IceCircuit.Game = class Game {
     this.car.update(dt, controls, isPlaying, surface);
 
     if (isPlaying) {
+      const kmh = this.car.getSpeedKmh();
+      if (kmh > this.topSpeedKmh) this.topSpeedKmh = kmh;
+      if (this.car.isDriftHolding && !this._wasDrifting) this.driftCount += 1;
+      this._wasDrifting = this.car.isDriftHolding;
+
       this._updateLearningTips(controls);
       this._updateLapProgress();
     }
@@ -230,7 +265,8 @@ window.IceCircuit.Game = class Game {
     const atStart = this.track.isAtStartLine(this.car.x, this.car.y);
     if (atStart && !this._wasAtStartLine && this._passedAllCheckpoints) {
       if (this.lap >= this.targetLaps) {
-        // Finished Level 1!
+        // Crossed the finish line on the final lap — YOU WIN!
+        this._spawnConfetti(this.car.x, this.car.y);
         this.state = this.cfg.STATES.COMPLETE;
         this.input?.clearControls();
         this._notify();
@@ -243,6 +279,43 @@ window.IceCircuit.Game = class Game {
       }
     }
     this._wasAtStartLine = atStart;
+  }
+
+  _spawnConfetti(x, y) {
+    const palette = ["#5ce1ff", "#ffd166", "#ff6b78", "#56e39f", "#ffffff"];
+    this._confetti.length = 0;
+    for (let i = 0; i < 64; i++) {
+      const a = Math.random() * Math.PI * 2;
+      const spd = 80 + Math.random() * 190;
+      this._confetti.push({
+        x,
+        y,
+        vx: Math.cos(a) * spd,
+        vy: Math.sin(a) * spd - 60,
+        size: 4 + Math.random() * 4,
+        rot: Math.random() * Math.PI * 2,
+        rotSpeed: (Math.random() - 0.5) * 10,
+        color: palette[i % palette.length],
+        life: 0,
+        maxLife: 1.8 + Math.random() * 1.1
+      });
+    }
+  }
+
+  _updateConfetti(dt) {
+    for (let i = this._confetti.length - 1; i >= 0; i--) {
+      const c = this._confetti[i];
+      c.life += dt;
+      if (c.life >= c.maxLife) {
+        this._confetti.splice(i, 1);
+        continue;
+      }
+      c.x += c.vx * dt;
+      c.y += c.vy * dt;
+      c.vy += 180 * dt;
+      c.vx *= 0.985;
+      c.rot += c.rotSpeed * dt;
+    }
   }
 
   _getCurrentTipText() {
@@ -276,14 +349,16 @@ window.IceCircuit.Game = class Game {
     const scaleY = this.renderHeight / h;
     ctx.setTransform(scaleX, 0, 0, scaleY, 0, 0);
 
-    // 1. Ice Circuit track & snowy surroundings (pre-baked + animated lamps)
-    this.track.draw(ctx, this._elapsed);
+    // 1. Ice Circuit track & snowy surroundings (golden finish lights on final lap)
+    const isFinalLap = this.state === this.cfg.STATES.PLAYING && this.lap === this.targetLaps;
+    this.track.draw(ctx, this._elapsed, isFinalLap);
 
     // 2. Animated player racing car positioned on the track
     this.car.draw(ctx, this._elapsed);
 
-    // 3. Soft drifting snowfall overlay
+    // 3. Soft drifting snowfall & finish-line confetti burst
     this._drawSnow(ctx);
+    this._drawConfetti(ctx);
 
     // 4. Compact HUD overlays
     this._drawSurfaceLegend(ctx);
@@ -292,6 +367,22 @@ window.IceCircuit.Game = class Game {
     this._drawLapBanner(ctx);
     this._drawDiagnostics(ctx);
     this._drawSpeedGauge(ctx);
+  }
+
+  _drawConfetti(ctx) {
+    if (!this._confetti.length) return;
+    ctx.save();
+    for (const c of this._confetti) {
+      const alpha = Math.max(0, 1 - c.life / c.maxLife);
+      ctx.save();
+      ctx.globalAlpha = alpha;
+      ctx.translate(c.x, c.y);
+      ctx.rotate(c.rot);
+      ctx.fillStyle = c.color;
+      ctx.fillRect(-c.size / 2, -c.size * 0.3, c.size, c.size * 0.6);
+      ctx.restore();
+    }
+    ctx.restore();
   }
 
   _drawSnow(ctx) {

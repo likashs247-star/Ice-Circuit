@@ -116,6 +116,13 @@ Ice Circuit/
 - [x] Added calm, auto-advancing **learning tips** for Acceleration, Steering, and Braking/Drifting
 - [x] Added **Level 1 Complete** celebration overlay with **Drive Again** and **Main Menu** actions
 
+## Phase 12 — Level 1 Completion Checklist
+
+- [x] Enhanced the **Finish Line** with checkered flags, `FINISH` road lettering, and pulsing golden final-lap lights
+- [x] Added celebratory **finish-line confetti burst** when crossing the line on the final lap
+- [x] Upgraded the winning screen with a **`YOU WIN!`** message, gold-accented panel, and live run stats (`LAPS`, `TOP SPEED`, `DRIFTS`)
+- [x] Added **Next Level** button (loading Level 2 — Arctic Circuit), **Play Again**, and **Main Menu** actions
+
 ## Running Locally
 
 Open `index.html` directly in a browser, or serve the folder with any static server:

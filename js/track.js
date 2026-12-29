@@ -177,11 +177,11 @@ window.IceCircuit.Track = class Track {
   /**
    * Draws the pre-baked track & snowy scenery plus lightweight animated accents.
    */
-  draw(ctx, elapsed) {
+  draw(ctx, elapsed, isFinalLap = false) {
     const { CANVAS_WIDTH: w, CANVAS_HEIGHT: h } = this.cfg;
     ctx.drawImage(this._cacheCanvas, 0, 0, w, h);
     this._drawAnimatedLamps(ctx, elapsed);
-    this._drawStartGantryLights(ctx, elapsed);
+    this._drawStartGantryLights(ctx, elapsed, isFinalLap);
   }
 
   _sampleClosedSpline(ctrl, totalSamples) {
@@ -764,14 +764,34 @@ window.IceCircuit.Track = class Track {
     ctx.fillStyle = "rgba(10, 32, 52, 0.18)";
     ctx.fillRect(6, -this.boundaryHalfWidth - 2, 10, this.boundaryHalfWidth * 2 + 4);
 
-    // Gantry pillar caps on each edge of the track
+    // Gantry pillar caps on each edge of the track with tiny checkered flags
     for (const side of [-1, 1]) {
       const py = side * (this.boundaryHalfWidth + 2);
       ctx.fillStyle = "#163b5a";
-      ctx.fillRect(-7, py - 6, 14, 12);
+      ctx.fillRect(-8, py - 7, 16, 14);
       ctx.fillStyle = "#5ce1ff";
-      ctx.fillRect(-5, py - 2, 10, 4);
+      ctx.fillRect(-6, py - 2, 12, 4);
+
+      // Tiny checkered finish pennant extending outward
+      const flagY = side > 0 ? py + 7 : py - 15;
+      for (let fc = 0; fc < 2; fc++) {
+        for (let fr = 0; fr < 2; fr++) {
+          ctx.fillStyle = (fc + fr) % 2 === 0 ? "#ffffff" : "#112b42";
+          ctx.fillRect(-5 + fc * 5, flagY + fr * 4, 5, 4);
+        }
+      }
     }
+
+    // Subtle "FINISH" label painted right ahead of the checkered strip
+    ctx.font = 'bold 9px ui-monospace, Consolas, monospace';
+    ctx.fillStyle = "rgba(255, 255, 255, 0.72)";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.save();
+    ctx.translate(-18, 0);
+    ctx.rotate(-Math.PI / 2);
+    ctx.fillText("FINISH", 0, 0);
+    ctx.restore();
 
     ctx.restore();
   }
@@ -1111,20 +1131,28 @@ window.IceCircuit.Track = class Track {
     ctx.restore();
   }
 
-  _drawStartGantryLights(ctx, elapsed) {
+  _drawStartGantryLights(ctx, elapsed, isFinalLap = false) {
     const p = this.points[this.startIndex];
     const angle = Math.atan2(p.ty, p.tx);
-    const pulse = 0.55 + 0.45 * Math.sin(elapsed * 3.2);
+    const pulse = 0.55 + 0.45 * Math.sin(elapsed * (isFinalLap ? 6.4 : 3.2));
 
     ctx.save();
     ctx.translate(p.x, p.y);
     ctx.rotate(angle);
 
+    // Golden pulsing highlight strip across the finish line on the final lap
+    if (isFinalLap) {
+      ctx.fillStyle = `rgba(255, 218, 102, ${(0.14 + pulse * 0.16).toFixed(3)})`;
+      ctx.fillRect(-10, -this.roadHalfWidth + 2, 20, this.roadWidth - 4);
+    }
+
     for (const side of [-1, 1]) {
       const py = side * (this.boundaryHalfWidth + 2);
-      ctx.fillStyle = `rgba(92, 225, 255, ${(0.35 + pulse * 0.4).toFixed(3)})`;
+      ctx.fillStyle = isFinalLap
+        ? `rgba(255, 214, 102, ${(0.45 + pulse * 0.45).toFixed(3)})`
+        : `rgba(92, 225, 255, ${(0.35 + pulse * 0.4).toFixed(3)})`;
       ctx.beginPath();
-      ctx.arc(0, py, 7, 0, Math.PI * 2);
+      ctx.arc(0, py, isFinalLap ? 9 : 7, 0, Math.PI * 2);
       ctx.fill();
     }
     ctx.restore();

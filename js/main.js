@@ -17,18 +17,44 @@
   const btnResume = document.getElementById("btn-resume");
   const btnMenu = document.getElementById("btn-menu");
   const btnReplay = document.getElementById("btn-replay");
+  const btnNextLevel = document.getElementById("btn-next-level");
   const btnCompleteMenu = document.getElementById("btn-complete-menu");
   const btnReset = document.getElementById("btn-reset");
   const btnPause = document.getElementById("btn-pause");
   const btnBrake = document.getElementById("btn-brake");
   const btnBoost = document.getElementById("btn-boost");
 
+  const winEyebrow = document.getElementById("win-eyebrow");
+  const winSubtitle = document.getElementById("win-subtitle");
+  const winLaps = document.getElementById("win-laps");
+  const winSpeed = document.getElementById("win-speed");
+  const winDrifts = document.getElementById("win-drifts");
+
   function syncUI(snapshot) {
-    const { state, lap, targetLaps, speedKmh } = snapshot;
+    const {
+      state,
+      level,
+      levelName,
+      hasNextLevel,
+      lap,
+      targetLaps,
+      speedKmh,
+      topSpeedKmh,
+      driftCount
+    } = snapshot;
 
     hudStatus.textContent = state;
     hudLap.textContent = `${lap}/${targetLaps}`;
     hudSpeed.textContent = `${speedKmh} km/h`;
+
+    if (state === Config.STATES.COMPLETE) {
+      winEyebrow.textContent = `LEVEL ${level} COMPLETE`;
+      winSubtitle.textContent = `You crossed the finish line and completed ${levelName}!`;
+      winLaps.textContent = `${targetLaps}/${targetLaps}`;
+      winSpeed.textContent = `${topSpeedKmh} km/h`;
+      winDrifts.textContent = String(driftCount);
+      btnNextLevel.classList.toggle("hidden", !hasNextLevel);
+    }
 
     const isMenu = state === Config.STATES.MENU;
     const isPlaying = state === Config.STATES.PLAYING;
@@ -77,10 +103,11 @@
 
   game.setInput(input);
 
-  btnStart.addEventListener("click", () => game.startGame());
+  btnStart.addEventListener("click", () => game.startGame(1));
   btnResume.addEventListener("click", () => game.togglePause());
   btnMenu.addEventListener("click", () => game.returnToMenu());
-  btnReplay.addEventListener("click", () => game.startGame());
+  btnReplay.addEventListener("click", () => game.startGame(game.levelId));
+  btnNextLevel.addEventListener("click", () => game.nextLevel());
   btnCompleteMenu.addEventListener("click", () => game.returnToMenu());
   btnReset.addEventListener("click", () => game.resetCar(false));
   btnPause.addEventListener("click", () => game.togglePause());
