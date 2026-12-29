@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Ice Circuit — a sliding ice puzzle & circuit game built with HTML, CSS, and JavaScript.">
+  <title>Ice Circuit</title>
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+  <div class="app-shell">
+    <header class="app-header">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true"></span>
+        <span class="brand-title">ICE CIRCUIT</span>
+      </div>
+      <div class="hud" id="hud" aria-live="polite">
+        <div class="hud-item">
+          <span class="hud-label">STATUS</span>
+          <span class="hud-value" id="hud-status">MENU</span>
+        </div>
+        <div class="hud-item">
+          <span class="hud-label">LEVEL</span>
+          <span class="hud-value" id="hud-level">01</span>
+        </div>
+        <div class="hud-item">
+          <span class="hud-label">MOVES</span>
+          <span class="hud-value" id="hud-moves">0</span>
+        </div>
+      </div>
+    </header>
+
+    <main class="stage-container">
+      <div class="canvas-wrapper">
+        <canvas id="game-canvas" width="640" height="480" aria-label="Ice Circuit game board">
+          Your browser does not support the HTML5 canvas element.
+        </canvas>
+
+        <!-- Start / Menu Overlay -->
+        <section class="overlay" id="overlay-menu" aria-label="Main Menu">
+          <div class="panel">
+            <p class="eyebrow">PHASE 1 &middot; SETUP READY</p>
+            <h1>ICE CIRCUIT</h1>
+            <p class="subtitle">
+              Project workspace initialized with HTML, CSS, and JavaScript modules.
+              Start the test canvas to verify rendering, controls, and game loop.
+            </p>
+            <div class="actions">
+              <button class="btn btn-primary" id="btn-start" type="button">Start Game</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- Pause Overlay -->
+        <section class="overlay hidden" id="overlay-pause" aria-label="Game Paused">
+          <div class="panel">
+            <p class="eyebrow">GAME PAUSED</p>
+            <h2>Circuit Held</h2>
+            <div class="actions">
+              <button class="btn btn-primary" id="btn-resume" type="button">Resume</button>
+              <button class="btn btn-secondary" id="btn-menu" type="button">Main Menu</button>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <footer class="controls-bar">
+        <div class="control-hints">
+          <span><kbd>Arrow Keys</kbd> / <kbd>WASD</kbd> Move test puck</span>
+          <span><kbd>R</kbd> Reset</span>
+          <span><kbd>P</kbd> / <kbd>Esc</kbd> Pause</span>
+        </div>
+        <div class="control-buttons">
+          <button class="btn btn-small" id="btn-reset" type="button" disabled>Reset</button>
+          <button class="btn btn-small" id="btn-pause" type="button" disabled>Pause</button>
+        </div>
+      </footer>
+    </main>
+  </div>
+
+  <!-- Scripts loaded in dependency order so the app works via file:// or http:// -->
+  <script src="js/config.js"></script>
+  <script src="js/input.js"></script>
+  <script src="js/game.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>
