@@ -90,6 +90,14 @@ Ice Circuit/
 - [x] Added sideways **frost & ice spray particles** and enhanced skid marks when sliding
 - [x] Added live **GRIP %** traction meter and surface label (`ICE ROAD`, `BLACK ICE`, `CURB`, `SNOW`) to the HUD gauge
 
+## Phase 9 — Drifting System Checklist
+
+- [x] Upgraded `Space` into a smart **Drift / Brake** control: straight braking when not steering, controlled drifting when steering at speed
+- [x] Added **counter-steer assist** during drifts so players can smoothly tighten or widen their slide angle
+- [x] Added **Drift Charge meter (`DRFT %`)** in the bottom-right gauge that fills during controlled slides
+- [x] Added **Drift-Exit Mini-Turbo** (`DRIFT BOOST!`) with golden flame flare and sparks when releasing a charged drift
+- [x] Added cyan/gold **drift spark particles** and charged skid trails while drifting
+
 ## Running Locally
 
 Open `index.html` directly in a browser, or serve the folder with any static server:

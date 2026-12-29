@@ -49,6 +49,21 @@ window.IceCircuit.Config = {
     }
   },
 
+  // Drift system tuning (controllable sharp-turn slides + exit mini-turbo)
+  DRIFT: {
+    MIN_SPEED: 68,
+    TURN_MULT: 1.38,
+    GRIP_MULT: 0.38,
+    SPEED_RETAIN_DRAG: 0.52,
+    COUNTER_STEER_ASSIST: 1.25,
+    CHARGE_RATE: 0.72,
+    MIN_CHARGE_FOR_BOOST: 0.35,
+    MAX_CHARGE_BOOST_MULT: 1.3,
+    MINI_TURBO_DURATION: 0.75,
+    MINI_TURBO_SPEED_BONUS: 88,
+    MINI_TURBO_ACCEL: 540
+  },
+
   // Player racing car dimensions, steering, acceleration, braking & ice grip
   CAR: {
     LENGTH: 40,

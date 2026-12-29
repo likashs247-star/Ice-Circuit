@@ -219,8 +219,10 @@ window.IceCircuit.Game = class Game {
     const { cfg } = this;
     const surfCfg = cfg.SURFACES[this.car.surface] || cfg.SURFACES.ice;
     const statusTags = [];
-    if (this.car.isBoosting) statusTags.push("BOOST");
+    if (this.car.driftTurboTimer > 0) statusTags.push("DRIFT BOOST");
+    else if (this.car.isBoosting) statusTags.push("BOOST");
     if (this.car.isBraking) statusTags.push("BRAKE");
+    else if (this.car.isDriftHolding) statusTags.push("DRIFT");
     else if (this.car.isDrifting) statusTags.push("SLIDE");
     const extra = statusTags.length ? `  •  ${statusTags.join(" / ")}` : "";
     const text = `800×600 @ ${this.dpr.toFixed(1)}x DPR  •  ${surfCfg.label}${extra}`;
@@ -249,7 +251,7 @@ window.IceCircuit.Game = class Game {
   _drawSpeedGauge(ctx) {
     const { cfg } = this;
     const panelW = 196;
-    const panelH = 62;
+    const panelH = 76;
     const x = cfg.CANVAS_WIDTH - panelW - 12;
     const y = cfg.CANVAS_HEIGHT - panelH - 10;
 
@@ -378,6 +380,35 @@ window.IceCircuit.Game = class Game {
     ctx.fillStyle = cfg.COLORS.textLight;
     ctx.textAlign = "right";
     ctx.fillText(`${gripPct}%`, barX + barW, gripY);
+
+    // Compact live Drift Charge meter (cyan -> gold when mini-turbo ready)
+    const driftY = y + 65;
+    const driftPct = Math.round(this.car.driftCharge * 100);
+    const driftReady = this.car.driftCharge >= cfg.DRIFT.MIN_CHARGE_FOR_BOOST;
+
+    ctx.font = '9px ui-monospace, Consolas, monospace';
+    ctx.fillStyle =
+      this.car.driftTurboTimer > 0 || driftReady ? "#ffd166" : cfg.COLORS.textMuted;
+    ctx.textAlign = "left";
+    ctx.fillText("DRFT", barX, driftY);
+
+    ctx.fillStyle = "rgba(255, 255, 255, 0.16)";
+    ctx.fillRect(gripBarX, driftY - 2.5, gripBarW, 5);
+
+    const driftFill =
+      this.car.driftTurboTimer > 0
+        ? Math.min(1, this.car.driftTurboTimer / cfg.DRIFT.MINI_TURBO_DURATION)
+        : this.car.driftCharge;
+
+    if (driftFill > 0.01) {
+      ctx.fillStyle =
+        this.car.driftTurboTimer > 0 || driftReady ? "#ffd166" : "#5ce1ff";
+      ctx.fillRect(gripBarX, driftY - 2.5, gripBarW * driftFill, 5);
+    }
+
+    ctx.fillStyle = cfg.COLORS.textLight;
+    ctx.textAlign = "right";
+    ctx.fillText(this.car.driftTurboTimer > 0 ? "MAX" : `${driftPct}%`, barX + barW, driftY);
 
     ctx.restore();
   }
