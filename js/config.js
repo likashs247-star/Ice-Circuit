@@ -54,11 +54,12 @@ window.IceCircuit.Config = {
     },
     2: {
       id: 2,
-      name: "Arctic Circuit",
-      roadWidth: 92,
+      name: "Ice Challenge",
+      roadWidth: 88,
       curbWidth: 10,
       targetLaps: 3,
       noTimer: false,
+      timeLimit: 75,
       showGuideArrows: false,
       controlPoints: [
         { x: 250, y: 478 },
@@ -77,14 +78,20 @@ window.IceCircuit.Config = {
         { x: 136, y: 422 }
       ],
       surfaces: [
-        { type: "black_ice", frac: 0.22, side: 4, rx: 46, ry: 25 },
-        { type: "black_ice", frac: 0.77, side: 4, rx: 46, ry: 25 },
-        { type: "slush", frac: 0.36, side: -4, rx: 44, ry: 24 },
-        { type: "slush", frac: 0.64, side: 5, rx: 40, ry: 22 },
-        { type: "powder", frac: 0.49, side: -14, rx: 48, ry: 26 },
-        { type: "powder", frac: 0.89, side: 14, rx: 42, ry: 23 },
-        { type: "frosted", frac: 0.02, side: 0, rx: 48, ry: 30 },
-        { type: "frosted", frac: 0.57, side: 0, rx: 44, ry: 26 }
+        // Extra slippery black-ice patches on the toughest turns!
+        { type: "black_ice", frac: 0.21, side: 3, rx: 50, ry: 27 },
+        { type: "black_ice", frac: 0.44, side: -3, rx: 46, ry: 25 },
+        { type: "black_ice", frac: 0.72, side: 4, rx: 50, ry: 27 },
+        { type: "black_ice", frac: 0.85, side: -2, rx: 44, ry: 24 },
+        // Heavy slush zones on outer bends
+        { type: "slush", frac: 0.34, side: -8, rx: 42, ry: 22 },
+        { type: "slush", frac: 0.62, side: 8, rx: 42, ry: 22 },
+        // Drifted snow encroaching on tight corners
+        { type: "powder", frac: 0.50, side: -16, rx: 44, ry: 24 },
+        { type: "powder", frac: 0.91, side: 15, rx: 40, ry: 21 },
+        // High-grip grit zones for clean launches & exits
+        { type: "frosted", frac: 0.02, side: 0, rx: 46, ry: 28 },
+        { type: "frosted", frac: 0.57, side: 0, rx: 42, ry: 24 }
       ]
     }
   },
@@ -204,7 +211,8 @@ window.IceCircuit.Config = {
     MENU: "MENU",
     PLAYING: "PLAYING",
     PAUSED: "PAUSED",
-    COMPLETE: "COMPLETE"
+    COMPLETE: "COMPLETE",
+    TIMEOUT: "TIMEOUT"
   },
 
   COLORS: {

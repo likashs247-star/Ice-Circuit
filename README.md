@@ -123,6 +123,15 @@ Ice Circuit/
 - [x] Upgraded the winning screen with a **`YOU WIN!`** message, gold-accented panel, and live run stats (`LAPS`, `TOP SPEED`, `DRIFTS`)
 - [x] Added **Next Level** button (loading Level 2 — Arctic Circuit), **Play Again**, and **Main Menu** actions
 
+## Phase 13 — Level 2: Ice Challenge Checklist
+
+- [x] Upgraded **Level 2 (`Ice Challenge`)** with a narrower (`88px`), technical S-curve track and `3` laps
+- [x] Added extra **Black Ice** patches across sharp turns plus outer **Wet Slush** and **Snow Drift** hazards
+- [x] Added a **75-second countdown timer** in the top-right badge (turns amber under `20s`, flashes red under `10s`)
+- [x] Added **Time's Up / Challenge Failed** overlay (`TIMEOUT` state) with **Try Again** and **Main Menu** buttons
+- [x] Added **Level 1 · Basic** and **Level 2 · Challenge** selector buttons on the Main Menu
+- [x] Displays remaining clock time on the **`YOU WIN!`** overlay for timed levels
+
 ## Running Locally
 
 Open `index.html` directly in a browser, or serve the folder with any static server:

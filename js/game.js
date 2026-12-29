@@ -27,9 +27,10 @@ window.IceCircuit.Game = class Game {
     const start = this.track.getStartTransform();
     this.car = new window.IceCircuit.Car(start.x, start.y, start.angle);
 
-    // Lap progression (no time pressure on Level 1!)
+    // Lap progression & optional countdown timer (Level 1 = no timer, Level 2 = 75s)
     this.lap = 1;
     this.targetLaps = this.levelDef.targetLaps;
+    this.timeRemaining = this.levelDef.timeLimit || 0;
     this.nextCheckpoint = 0;
     this._passedAllCheckpoints = false;
     this._wasAtStartLine = true;
@@ -144,6 +145,7 @@ window.IceCircuit.Game = class Game {
     if (resetRace) {
       this.lap = 1;
       this.targetLaps = this.levelDef.targetLaps;
+      this.timeRemaining = this.levelDef.timeLimit || 0;
       this.nextCheckpoint = 0;
       this._passedAllCheckpoints = false;
       this._wasAtStartLine = true;
@@ -168,6 +170,8 @@ window.IceCircuit.Game = class Game {
       level: this.levelId,
       levelName: this.levelDef.name,
       hasNextLevel: !!this.cfg.LEVELS[this.levelId + 1],
+      noTimer: !!this.levelDef.noTimer,
+      timeRemaining: this.timeRemaining,
       lap: this.lap,
       targetLaps: this.targetLaps,
       speedKmh,
@@ -224,12 +228,25 @@ window.IceCircuit.Game = class Game {
     this.car.update(dt, controls, isPlaying, surface);
 
     if (isPlaying) {
+      // Update countdown timer for timed levels (Level 2: Ice Challenge)
+      if (!this.levelDef.noTimer && this.levelDef.timeLimit > 0) {
+        this.timeRemaining = Math.max(0, this.timeRemaining - dt);
+        if (this.timeRemaining <= 0) {
+          this.state = this.cfg.STATES.TIMEOUT;
+          this.input?.clearControls();
+          this._notify();
+          return;
+        }
+      }
+
       const kmh = this.car.getSpeedKmh();
       if (kmh > this.topSpeedKmh) this.topSpeedKmh = kmh;
       if (this.car.isDriftHolding && !this._wasDrifting) this.driftCount += 1;
       this._wasDrifting = this.car.isDriftHolding;
 
-      this._updateLearningTips(controls);
+      if (this.levelDef.noTimer) {
+        this._updateLearningTips(controls);
+      }
       this._updateLapProgress();
     }
 
@@ -319,11 +336,18 @@ window.IceCircuit.Game = class Game {
   }
 
   _getCurrentTipText() {
-    if (this.state !== this.cfg.STATES.PLAYING) return null;
+    if (this.state !== this.cfg.STATES.PLAYING || !this.levelDef.noTimer) return null;
     if (!this.tips.accelerated) return "TIP 1/3  •  Hold W or ↑ to Accelerate smoothly";
     if (!this.tips.steered) return "TIP 2/3  •  Steer with A / D or ← / → around the bend";
     if (!this.tips.braked) return "TIP 3/3  •  Hold Space to Brake or Drift through turns";
     return null;
+  }
+
+  _formatTime(seconds) {
+    const clamped = Math.max(0, Math.ceil(seconds));
+    const mins = Math.floor(clamped / 60);
+    const secs = clamped % 60;
+    return `${String(mins).padStart(2, "0")}:${String(secs).padStart(2, "0")}`;
   }
 
   _updateSnow(dt) {
@@ -398,8 +422,13 @@ window.IceCircuit.Game = class Game {
 
   _drawLevelBadge(ctx) {
     const { cfg } = this;
-    const modeText = this.levelDef.noTimer ? "NO TIMER" : "TIMED";
+    const isTimed = !this.levelDef.noTimer && this.levelDef.timeLimit > 0;
+    const modeText = isTimed ? this._formatTime(this.timeRemaining) : "NO TIMER";
     const text = `LVL ${String(this.levelId).padStart(2, "0")}  •  LAP ${this.lap}/${this.targetLaps}  •  ${modeText}`;
+
+    const isCritical = isTimed && this.timeRemaining <= 10;
+    const isLow = isTimed && this.timeRemaining <= 20;
+    const pulseRed = isCritical && Math.sin(this._elapsed * 10) > 0;
 
     ctx.save();
     ctx.font = 'bold 10px ui-monospace, Consolas, monospace';
@@ -407,7 +436,7 @@ window.IceCircuit.Game = class Game {
     const x = cfg.CANVAS_WIDTH - pillW - 12;
     const y = 10;
 
-    ctx.fillStyle = cfg.COLORS.hudPlate;
+    ctx.fillStyle = pulseRed ? "rgba(180, 32, 46, 0.88)" : cfg.COLORS.hudPlate;
     ctx.beginPath();
     if (ctx.roundRect) {
       ctx.roundRect(x, y, pillW, 22, 6);
@@ -416,7 +445,11 @@ window.IceCircuit.Game = class Game {
     }
     ctx.fill();
 
-    ctx.fillStyle = cfg.COLORS.textLight;
+    ctx.fillStyle = isCritical
+      ? "#ffe2e5"
+      : isLow
+        ? "#ffd166"
+        : cfg.COLORS.textLight;
     ctx.textAlign = "left";
     ctx.textBaseline = "middle";
     ctx.fillText(text, x + 10, y + 11);

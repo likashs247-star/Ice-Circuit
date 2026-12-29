@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="description" content="Ice Circuit — a sliding ice puzzle & circuit game built with HTML, CSS, and JavaScript.">
+  <meta name="description" content="Ice Circuit — a sliding ice racing game built with HTML, CSS, and JavaScript.">
   <title>Ice Circuit</title>
   <link rel="stylesheet" href="css/styles.css">
 </head>
@@ -39,14 +39,15 @@
         <!-- Start / Menu Overlay -->
         <section class="overlay" id="overlay-menu" aria-label="Main Menu">
           <div class="panel">
-            <p class="eyebrow">LEVEL 1 &middot; BASIC ICE RACING</p>
+            <p class="eyebrow">SELECT TRACK &middot; ICE CIRCUIT</p>
             <h1>ICE CIRCUIT</h1>
             <p class="subtitle">
-              Wide, beginner-friendly oval track with no timer. Practice smooth
-              acceleration, steering, and braking at your own pace over 2 laps.
+              Start on Level 1 to learn smoothly with no timer, or jump into
+              Level 2 Ice Challenge with slippery turns and a 75s countdown clock.
             </p>
             <div class="actions">
-              <button class="btn btn-primary" id="btn-start" type="button">Start Level 1</button>
+              <button class="btn btn-primary" id="btn-start" type="button">Level 1 &middot; Basic</button>
+              <button class="btn btn-secondary" id="btn-start-l2" type="button">Level 2 &middot; Challenge</button>
             </div>
           </div>
         </section>
@@ -89,6 +90,22 @@
               <button class="btn btn-primary" id="btn-next-level" type="button">Next Level</button>
               <button class="btn btn-secondary" id="btn-replay" type="button">Play Again</button>
               <button class="btn btn-secondary" id="btn-complete-menu" type="button">Main Menu</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- Time Out Overlay -->
+        <section class="overlay hidden" id="overlay-timeout" aria-label="Time Up">
+          <div class="panel panel-timeout">
+            <p class="eyebrow eyebrow-timeout">TIME'S UP</p>
+            <h2 class="timeout-title">Challenge Failed</h2>
+            <p class="subtitle">
+              The countdown clock hit 00:00 before you crossed the finish line.
+              Watch the black-ice turns and try again!
+            </p>
+            <div class="actions">
+              <button class="btn btn-primary" id="btn-retry" type="button">Try Again</button>
+              <button class="btn btn-secondary" id="btn-timeout-menu" type="button">Main Menu</button>
             </div>
           </div>
         </section>
