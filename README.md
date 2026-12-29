@@ -98,6 +98,16 @@ Ice Circuit/
 - [x] Added **Drift-Exit Mini-Turbo** (`DRIFT BOOST!`) with golden flame flare and sparks when releasing a charged drift
 - [x] Added cyan/gold **drift spark particles** and charged skid trails while drifting
 
+## Phase 10 — Different Ice Surfaces Checklist
+
+- [x] Added 4 distinct special icy road surfaces in `js/track.js` & `js/config.js`:
+  - **Black Ice** (`black_ice`) — ultra-slippery mirror sheen for long slides
+  - **Wet Slush** (`slush`) — melted teal-blue zones with heavier drag & water spray
+  - **Snow Drift** (`powder`) — wind-blown white snow patches across the road that cushion & slow the car
+  - **Grit Ice** (`frosted`) — textured cross-hatched patches with high grip & crisp acceleration
+- [x] Added surface-matched spray particles in `js/car.js` (cyan frost, teal slush, white powder snow)
+- [x] Added a compact live **Surface Legend** bar in the top-left corner that highlights the active surface under the car
+
 ## Running Locally
 
 Open `index.html` directly in a browser, or serve the folder with any static server:

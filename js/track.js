@@ -42,8 +42,8 @@ window.IceCircuit.Track = class Track {
     // Start/finish line positioned along the lower straight
     this.startIndex = Math.floor(this.points.length * 0.08);
 
-    // Extra-slippery black-ice patches placed on sweeping corners
-    this.slickPatches = this._createSlickPatches();
+    // Distinct icy road surface zones (black ice, wet slush, snow drift, grit ice)
+    this.surfaceZones = this._createSurfaceZones();
 
     // Precompute decorative object positions safely clear of the road
     this.trees = this._placeTrees();
@@ -96,20 +96,20 @@ window.IceCircuit.Track = class Track {
 
   /**
    * Returns the surface type under (x, y) for the ice traction system:
-   * "black_ice" | "ice" | "curb" | "snow"
+   * "black_ice" | "slush" | "powder" | "frosted" | "ice" | "curb" | "snow"
    */
   getSurfaceAt(x, y) {
-    // Check extra-slippery black-ice patches first
-    for (const patch of this.slickPatches) {
-      const dx = x - patch.x;
-      const dy = y - patch.y;
-      const cos = Math.cos(-patch.angle);
-      const sin = Math.sin(-patch.angle);
+    // Check special road surface zones first
+    for (const zone of this.surfaceZones) {
+      const dx = x - zone.x;
+      const dy = y - zone.y;
+      const cos = Math.cos(-zone.angle);
+      const sin = Math.sin(-zone.angle);
       const lx = dx * cos - dy * sin;
       const ly = dx * sin + dy * cos;
-      const norm = (lx * lx) / (patch.rx * patch.rx) + (ly * ly) / (patch.ry * patch.ry);
+      const norm = (lx * lx) / (zone.rx * zone.rx) + (ly * ly) / (zone.ry * zone.ry);
       if (norm <= 1) {
-        return "black_ice";
+        return zone.type;
       }
     }
 
@@ -123,17 +123,30 @@ window.IceCircuit.Track = class Track {
     return "snow";
   }
 
-  _createSlickPatches() {
+  _createSurfaceZones() {
     const n = this.points.length;
     const placements = [
-      { frac: 0.22, side: 4, rx: 46, ry: 26 },
-      { frac: 0.49, side: -5, rx: 52, ry: 28 },
-      { frac: 0.77, side: 4, rx: 48, ry: 26 }
+      // Mirror Black Ice (ultra-slippery on sweeping turns)
+      { type: "black_ice", frac: 0.22, side: 4, rx: 46, ry: 25 },
+      { type: "black_ice", frac: 0.77, side: 4, rx: 46, ry: 25 },
+
+      // Wet Slush / Melted Ice (heavy drag, splashes)
+      { type: "slush", frac: 0.36, side: -4, rx: 44, ry: 24 },
+      { type: "slush", frac: 0.64, side: 5, rx: 40, ry: 22 },
+
+      // Wind-blown Snow Drift / Powder on road (slows & cushions)
+      { type: "powder", frac: 0.49, side: -14, rx: 48, ry: 26 },
+      { type: "powder", frac: 0.89, side: 14, rx: 42, ry: 23 },
+
+      // Frosted / Gritted Ice (extra grip & crisp acceleration!)
+      { type: "frosted", frac: 0.02, side: 0, rx: 48, ry: 30 },
+      { type: "frosted", frac: 0.57, side: 0, rx: 44, ry: 26 }
     ];
 
     return placements.map((item) => {
       const p = this.points[Math.floor(item.frac * n)];
       return {
+        type: item.type,
         x: p.x + p.nx * item.side,
         y: p.y + p.ny * item.side,
         angle: Math.atan2(p.ty, p.tx),
@@ -245,9 +258,9 @@ window.IceCircuit.Track = class Track {
     // 3. Striped road boundaries (curbs) & subtle guard posts
     this._drawCurbs(ctx);
 
-    // 4. Icy road surface, gloss streaks, frost cracks & dashed racing line
+    // 4. Icy road surface, gloss streaks, frost cracks & special surface zones
     this._drawIcyRoad(ctx);
-    this._drawSlickPatches(ctx);
+    this._drawSurfaceZones(ctx);
 
     // 5. Start/finish checkered line, grid slots, and spectator canopy
     this._drawStartingGrid(ctx);
@@ -527,46 +540,115 @@ window.IceCircuit.Track = class Track {
     ctx.restore();
   }
 
-  _drawSlickPatches(ctx) {
+  _drawSurfaceZones(ctx) {
     ctx.save();
-    for (const p of this.slickPatches) {
+    for (const z of this.surfaceZones) {
       ctx.save();
-      ctx.translate(p.x, p.y);
-      ctx.rotate(p.angle);
+      ctx.translate(z.x, z.y);
+      ctx.rotate(z.angle);
 
-      // Smooth translucent dark-cyan black-ice sheen so players can spot slick zones
-      const grad = ctx.createRadialGradient(-p.rx * 0.2, -p.ry * 0.2, 4, 0, 0, p.rx);
-      grad.addColorStop(0, "rgba(218, 250, 255, 0.72)");
-      grad.addColorStop(0.5, "rgba(82, 168, 224, 0.58)");
-      grad.addColorStop(1, "rgba(42, 112, 168, 0.25)");
+      if (z.type === "black_ice") {
+        // Mirror black-ice sheen (ultra-slippery)
+        const grad = ctx.createRadialGradient(-z.rx * 0.2, -z.ry * 0.2, 4, 0, 0, z.rx);
+        grad.addColorStop(0, "rgba(218, 250, 255, 0.76)");
+        grad.addColorStop(0.5, "rgba(62, 152, 212, 0.66)");
+        grad.addColorStop(1, "rgba(32, 92, 146, 0.28)");
 
-      ctx.fillStyle = grad;
-      ctx.beginPath();
-      ctx.ellipse(0, 0, p.rx, p.ry, 0, 0, Math.PI * 2);
-      ctx.fill();
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.ellipse(0, 0, z.rx, z.ry, 0, 0, Math.PI * 2);
+        ctx.fill();
 
-      // Glossy diagonal specular highlight stripes
-      ctx.save();
-      ctx.beginPath();
-      ctx.ellipse(0, 0, p.rx, p.ry, 0, 0, Math.PI * 2);
-      ctx.clip();
-      ctx.fillStyle = "rgba(255, 255, 255, 0.36)";
-      ctx.beginPath();
-      ctx.moveTo(-p.rx * 0.65, -p.ry);
-      ctx.lineTo(-p.rx * 0.35, -p.ry);
-      ctx.lineTo(p.rx * 0.05, p.ry);
-      ctx.lineTo(-p.rx * 0.25, p.ry);
-      ctx.closePath();
-      ctx.fill();
-      ctx.restore();
+        ctx.save();
+        ctx.beginPath();
+        ctx.ellipse(0, 0, z.rx, z.ry, 0, 0, Math.PI * 2);
+        ctx.clip();
+        ctx.fillStyle = "rgba(255, 255, 255, 0.38)";
+        ctx.beginPath();
+        ctx.moveTo(-z.rx * 0.65, -z.ry);
+        ctx.lineTo(-z.rx * 0.35, -z.ry);
+        ctx.lineTo(z.rx * 0.05, z.ry);
+        ctx.lineTo(-z.rx * 0.25, z.ry);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
 
-      ctx.strokeStyle = "rgba(225, 250, 255, 0.65)";
-      ctx.lineWidth = 1.2;
-      ctx.setLineDash([6, 5]);
-      ctx.beginPath();
-      ctx.ellipse(0, 0, p.rx, p.ry, 0, 0, Math.PI * 2);
-      ctx.stroke();
-      ctx.setLineDash([]);
+        ctx.strokeStyle = "rgba(225, 250, 255, 0.7)";
+        ctx.lineWidth = 1.2;
+        ctx.setLineDash([6, 5]);
+        ctx.beginPath();
+        ctx.ellipse(0, 0, z.rx, z.ry, 0, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.setLineDash([]);
+      } else if (z.type === "slush") {
+        // Wet teal-blue slush / melted ice zone (heavy drag)
+        const grad = ctx.createRadialGradient(0, 0, 6, 0, 0, z.rx);
+        grad.addColorStop(0, "rgba(58, 126, 154, 0.72)");
+        grad.addColorStop(0.65, "rgba(74, 143, 168, 0.54)");
+        grad.addColorStop(1, "rgba(74, 143, 168, 0.14)");
+
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.ellipse(0, 0, z.rx, z.ry, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Subtle water ripple rings
+        ctx.strokeStyle = "rgba(205, 240, 250, 0.36)";
+        ctx.lineWidth = 1.1;
+        ctx.beginPath();
+        ctx.ellipse(-8, -2, z.rx * 0.48, z.ry * 0.42, 0, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.ellipse(12, 4, z.rx * 0.28, z.ry * 0.26, 0, 0, Math.PI * 2);
+        ctx.stroke();
+      } else if (z.type === "powder") {
+        // Wind-blown soft white snow drift encroaching on the road
+        const grad = ctx.createRadialGradient(-4, -3, 6, 0, 0, z.rx);
+        grad.addColorStop(0, "rgba(255, 255, 255, 0.92)");
+        grad.addColorStop(0.7, "rgba(235, 248, 255, 0.78)");
+        grad.addColorStop(1, "rgba(218, 240, 252, 0.2)");
+
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.ellipse(0, 0, z.rx, z.ry, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = "rgba(130, 178, 210, 0.22)";
+        ctx.beginPath();
+        ctx.ellipse(4, 6, z.rx * 0.72, z.ry * 0.56, 0, 0, Math.PI * 2);
+        ctx.fill();
+      } else if (z.type === "frosted") {
+        // Textured rough/gritted ice patch (high grip & crisp acceleration!)
+        ctx.save();
+        ctx.beginPath();
+        ctx.ellipse(0, 0, z.rx, z.ry, 0, 0, Math.PI * 2);
+        ctx.fillStyle = "rgba(164, 198, 214, 0.62)";
+        ctx.fill();
+        ctx.clip();
+
+        // Cross-hatch grit texture
+        ctx.strokeStyle = "rgba(255, 255, 255, 0.34)";
+        ctx.lineWidth = 1.2;
+        for (let gx = -z.rx - 20; gx <= z.rx + 20; gx += 10) {
+          ctx.beginPath();
+          ctx.moveTo(gx, -z.ry);
+          ctx.lineTo(gx + 14, z.ry);
+          ctx.stroke();
+        }
+        ctx.fillStyle = "rgba(38, 72, 94, 0.24)";
+        for (let i = 0; i < 28; i++) {
+          const sx = ((i * 29) % (z.rx * 2)) - z.rx;
+          const sy = ((i * 19) % (z.ry * 2)) - z.ry;
+          ctx.fillRect(sx, sy, 2.2, 2.2);
+        }
+        ctx.restore();
+
+        ctx.strokeStyle = "rgba(86, 227, 159, 0.58)";
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.ellipse(0, 0, z.rx, z.ry, 0, 0, Math.PI * 2);
+        ctx.stroke();
+      }
 
       ctx.restore();
     }

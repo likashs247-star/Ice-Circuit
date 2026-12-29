@@ -17,10 +17,12 @@ window.IceCircuit.Config = {
     SPLINE_SAMPLES: 240
   },
 
-  // Surface traction profiles (controls grip, sliding, acceleration & drag)
+  // Surface traction profiles (controls grip, sliding, acceleration, drag & visuals)
   SURFACES: {
     ice: {
       label: "ICE ROAD",
+      shortLabel: "ICE",
+      color: "#7fc4e8",
       lateralGrip: 2.35,
       throttleTraction: 0.78,
       drag: 1.05,
@@ -28,20 +30,53 @@ window.IceCircuit.Config = {
     },
     black_ice: {
       label: "BLACK ICE",
-      lateralGrip: 0.92,
-      throttleTraction: 0.42,
-      drag: 0.52,
-      maxSpeedFactor: 1.06
+      shortLabel: "BLACK ICE",
+      color: "#43a4db",
+      lateralGrip: 0.85,
+      throttleTraction: 0.4,
+      drag: 0.5,
+      maxSpeedFactor: 1.08
+    },
+    slush: {
+      label: "WET SLUSH",
+      shortLabel: "SLUSH",
+      color: "#4a8fa8",
+      lateralGrip: 3.1,
+      throttleTraction: 0.55,
+      drag: 2.95,
+      maxSpeedFactor: 0.74
+    },
+    powder: {
+      label: "SNOW DRIFT",
+      shortLabel: "POWDER",
+      color: "#f2fbff",
+      lateralGrip: 4.1,
+      throttleTraction: 0.62,
+      drag: 3.4,
+      maxSpeedFactor: 0.7
+    },
+    frosted: {
+      label: "GRIT ICE",
+      shortLabel: "GRIT ICE",
+      color: "#a2c5d6",
+      lateralGrip: 4.6,
+      throttleTraction: 0.96,
+      drag: 1.35,
+      maxSpeedFactor: 1.02
     },
     curb: {
       label: "CURB",
+      shortLabel: "CURB",
+      color: "#e84a5f",
       lateralGrip: 4.8,
       throttleTraction: 0.92,
       drag: 2.1,
       maxSpeedFactor: 0.92
     },
     snow: {
-      label: "SNOW",
+      label: "DEEP SNOW",
+      shortLabel: "SNOW",
+      color: "#d4ecfa",
       lateralGrip: 5.8,
       throttleTraction: 0.65,
       drag: 4.8,

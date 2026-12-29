@@ -199,7 +199,8 @@ window.IceCircuit.Game = class Game {
     // 3. Soft drifting snowfall overlay
     this._drawSnow(ctx);
 
-    // 4. Compact bottom-left diagnostic pill & bottom-right speed gauge
+    // 4. Compact HUD overlays: surface legend, diagnostics & speed/drift gauge
+    this._drawSurfaceLegend(ctx);
     this._drawDiagnostics(ctx);
     this._drawSpeedGauge(ctx);
   }
@@ -212,6 +213,55 @@ window.IceCircuit.Game = class Game {
       ctx.arc(f.x, f.y, f.radius, 0, Math.PI * 2);
       ctx.fill();
     }
+    ctx.restore();
+  }
+
+  _drawSurfaceLegend(ctx) {
+    const { cfg } = this;
+    const items = [
+      { key: "black_ice", label: "BLACK ICE", swatch: "#58b7e8" },
+      { key: "slush", label: "SLUSH", swatch: "#4a8fa8" },
+      { key: "powder", label: "DRIFT", swatch: "#f5fbff" },
+      { key: "frosted", label: "GRIT", swatch: "#56e39f" }
+    ];
+
+    const panelW = 286;
+    const panelH = 22;
+    const x = 12;
+    const y = 10;
+
+    ctx.save();
+    ctx.fillStyle = cfg.COLORS.hudPlate;
+    ctx.beginPath();
+    if (ctx.roundRect) {
+      ctx.roundRect(x, y, panelW, panelH, 6);
+    } else {
+      ctx.rect(x, y, panelW, panelH);
+    }
+    ctx.fill();
+
+    ctx.font = 'bold 9.5px ui-monospace, Consolas, monospace';
+    ctx.textAlign = "left";
+    ctx.textBaseline = "middle";
+
+    let cursorX = x + 10;
+    const midY = y + panelH / 2;
+
+    for (const item of items) {
+      const active = this.car.surface === item.key;
+      ctx.fillStyle = item.swatch;
+      ctx.fillRect(cursorX, midY - 4, 8, 8);
+      if (active) {
+        ctx.strokeStyle = "#ffffff";
+        ctx.lineWidth = 1.2;
+        ctx.strokeRect(cursorX - 1, midY - 5, 10, 10);
+      }
+
+      ctx.fillStyle = active ? "#ffffff" : cfg.COLORS.textMuted;
+      ctx.fillText(item.label, cursorX + 12, midY);
+      cursorX += ctx.measureText(item.label).width + 24;
+    }
+
     ctx.restore();
   }
 

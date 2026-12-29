@@ -101,7 +101,7 @@ window.IceCircuit.Car = class Car {
 
     this._idlePhase += dt;
     this.surface = surface;
-    this.isOffRoad = surface === "snow";
+    this.isOffRoad = surface === "snow" || surface === "powder";
 
     if (this.driftTurboTimer > 0) {
       this.driftTurboTimer = Math.max(0, this.driftTurboTimer - dt);
@@ -366,10 +366,15 @@ window.IceCircuit.Car = class Car {
 
   _updateSpray(dt) {
     const carCfg = this.cfg.CAR;
-    const emitSpray = this.speed > 55 && (this.isDrifting || this.isOffRoad || this.surface === "black_ice");
+    const isSpecialSpray =
+      this.surface === "black_ice" ||
+      this.surface === "slush" ||
+      this.surface === "powder" ||
+      this.surface === "snow";
+    const emitSpray = this.speed > 48 && (this.isDrifting || isSpecialSpray);
 
     this._sprayTimer += dt;
-    if (emitSpray && this._sprayTimer >= 0.026 && this._spray.length < carCfg.SPRAY_MAX_PARTICLES) {
+    if (emitSpray && this._sprayTimer >= 0.025 && this._spray.length < carCfg.SPRAY_MAX_PARTICLES) {
       this._sprayTimer = 0;
       const cos = Math.cos(this.angle);
       const sin = Math.sin(this.angle);
@@ -383,12 +388,14 @@ window.IceCircuit.Car = class Car {
         this._spray.push({
           x: this.x + cos * rearOffset + rx * (side * wheelHalf),
           y: this.y + sin * rearOffset + ry * (side * wheelHalf),
-          vx: -this.vx * 0.15 + rx * (-slideDir * (26 + Math.random() * 28)) + (Math.random() - 0.5) * 16,
-          vy: -this.vy * 0.15 + ry * (-slideDir * (26 + Math.random() * 28)) + (Math.random() - 0.5) * 16,
+          vx: -this.vx * 0.16 + rx * (-slideDir * (24 + Math.random() * 28)) + (Math.random() - 0.5) * 16,
+          vy: -this.vy * 0.16 + ry * (-slideDir * (24 + Math.random() * 28)) + (Math.random() - 0.5) * 16,
           life: 0,
-          maxLife: 0.3 + Math.random() * 0.22,
-          radius: 2 + Math.random() * 2.6,
-          blackIce: this.surface === "black_ice"
+          maxLife: 0.3 + Math.random() * 0.24,
+          radius: this.surface === "powder" || this.surface === "snow"
+            ? 3.2 + Math.random() * 3
+            : 2 + Math.random() * 2.5,
+          surface: this.surface
         });
       }
     }
@@ -668,10 +675,16 @@ window.IceCircuit.Car = class Car {
   _drawSpray(ctx) {
     ctx.save();
     for (const p of this._spray) {
-      const alpha = (1 - p.life / p.maxLife) * (p.blackIce ? 0.72 : 0.56);
-      ctx.fillStyle = p.blackIce
-        ? `rgba(182, 244, 255, ${alpha.toFixed(3)})`
-        : `rgba(248, 253, 255, ${alpha.toFixed(3)})`;
+      const alpha = (1 - p.life / p.maxLife) * (p.surface === "black_ice" ? 0.72 : 0.62);
+      if (p.surface === "black_ice") {
+        ctx.fillStyle = `rgba(182, 244, 255, ${alpha.toFixed(3)})`;
+      } else if (p.surface === "slush") {
+        ctx.fillStyle = `rgba(102, 178, 206, ${alpha.toFixed(3)})`;
+      } else if (p.surface === "powder" || p.surface === "snow") {
+        ctx.fillStyle = `rgba(255, 255, 255, ${alpha.toFixed(3)})`;
+      } else {
+        ctx.fillStyle = `rgba(244, 252, 255, ${alpha.toFixed(3)})`;
+      }
       ctx.beginPath();
       ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
       ctx.fill();
