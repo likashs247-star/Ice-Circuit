@@ -24,6 +24,8 @@ window.IceCircuit.Game = class Game {
 
     // Initialize the racing track for Level 1 & spawn car on start/finish grid
     this.track = new window.IceCircuit.Track(this.levelDef);
+    this.obstacles = new window.IceCircuit.ObstacleManager();
+    this.obstacles.loadForTrack(this.track, this.levelDef.obstacles || []);
     const start = this.track.getStartTransform();
     this.car = new window.IceCircuit.Car(start.x, start.y, start.angle);
 
@@ -46,12 +48,16 @@ window.IceCircuit.Game = class Game {
     // Gentle snowfall drifting over the winter circuit
     this._snowflakes = this._createSnowflakes(this.cfg.BACKGROUND.SNOW_COUNT);
 
-    // Celebratory finish-line confetti burst
+    // Celebratory finish-line confetti burst & obstacle hit FX
     this._confetti = [];
+    this._impactSparks = [];
+    this._shakeTimer = 0;
+    this._hitCooldown = 0;
 
     // Run stats shown on the winning message overlay
     this.topSpeedKmh = 0;
     this.driftCount = 0;
+    this.obstacleHits = 0;
     this._wasDrifting = false;
 
     this._lastReportedSpeed = -1;
@@ -105,6 +111,7 @@ window.IceCircuit.Game = class Game {
       this.levelId = levelId;
       this.levelDef = this.cfg.LEVELS[levelId];
       this.track.loadLevel(this.levelDef);
+      this.obstacles.loadForTrack(this.track, this.levelDef.obstacles || []);
     }
     this.resetCar(true);
     this.state = this.cfg.STATES.PLAYING;
@@ -151,8 +158,13 @@ window.IceCircuit.Game = class Game {
       this._wasAtStartLine = true;
       this._lapBannerTimer = 0;
       this._confetti.length = 0;
+      this._impactSparks.length = 0;
+      this._shakeTimer = 0;
+      this._hitCooldown = 0;
+      this.obstacles.reset();
       this.topSpeedKmh = 0;
       this.driftCount = 0;
+      this.obstacleHits = 0;
       this._wasDrifting = false;
       this.tips.accelerated = false;
       this.tips.steered = false;
@@ -176,7 +188,8 @@ window.IceCircuit.Game = class Game {
       targetLaps: this.targetLaps,
       speedKmh,
       topSpeedKmh: this.topSpeedKmh,
-      driftCount: this.driftCount
+      driftCount: this.driftCount,
+      obstacleHits: this.obstacleHits
     });
   }
 
@@ -217,6 +230,11 @@ window.IceCircuit.Game = class Game {
     this._elapsed += dt;
     this._updateSnow(dt);
     this._updateConfetti(dt);
+    this._updateImpactSparks(dt);
+    this.obstacles.update(dt, this._elapsed);
+
+    if (this._shakeTimer > 0) this._shakeTimer = Math.max(0, this._shakeTimer - dt);
+    if (this._hitCooldown > 0) this._hitCooldown = Math.max(0, this._hitCooldown - dt);
 
     if (this._lapBannerTimer > 0) {
       this._lapBannerTimer = Math.max(0, this._lapBannerTimer - dt);
@@ -228,6 +246,25 @@ window.IceCircuit.Game = class Game {
     this.car.update(dt, controls, isPlaying, surface);
 
     if (isPlaying) {
+      // Check moving obstacle collisions
+      const hit = this.obstacles.checkCollision(this.car.x, this.car.y, 15);
+      if (hit) {
+        // Push car cleanly outside obstacle
+        this.car.x += hit.nx * (hit.overlap + 4);
+        this.car.y += hit.ny * (hit.overlap + 4);
+
+        if (this._hitCooldown <= 0) {
+          this._hitCooldown = 0.65;
+          this._shakeTimer = 0.22;
+          this.obstacleHits += 1;
+          this.car.vx = hit.nx * Math.max(95, this.car.speed * 0.55);
+          this.car.vy = hit.ny * Math.max(95, this.car.speed * 0.55);
+          this.car.driftCharge = 0;
+          this.car.driftTurboTimer = 0;
+          this._spawnImpactSparks(hit.x, hit.y);
+        }
+      }
+
       // Update countdown timer for timed levels (Level 2: Ice Challenge)
       if (!this.levelDef.noTimer && this.levelDef.timeLimit > 0) {
         this.timeRemaining = Math.max(0, this.timeRemaining - dt);
@@ -296,6 +333,38 @@ window.IceCircuit.Game = class Game {
       }
     }
     this._wasAtStartLine = atStart;
+  }
+
+  _spawnImpactSparks(x, y) {
+    const colors = ["#ffffff", "#ffd166", "#ff7a85", "#9df0ff"];
+    for (let i = 0; i < 16; i++) {
+      const a = Math.random() * Math.PI * 2;
+      const spd = 65 + Math.random() * 140;
+      this._impactSparks.push({
+        x,
+        y,
+        vx: Math.cos(a) * spd,
+        vy: Math.sin(a) * spd,
+        life: 0,
+        maxLife: 0.28 + Math.random() * 0.18,
+        color: colors[i % colors.length]
+      });
+    }
+  }
+
+  _updateImpactSparks(dt) {
+    for (let i = this._impactSparks.length - 1; i >= 0; i--) {
+      const sp = this._impactSparks[i];
+      sp.life += dt;
+      if (sp.life >= sp.maxLife) {
+        this._impactSparks.splice(i, 1);
+        continue;
+      }
+      sp.x += sp.vx * dt;
+      sp.y += sp.vy * dt;
+      sp.vx *= 0.94;
+      sp.vy *= 0.94;
+    }
   }
 
   _spawnConfetti(x, y) {
@@ -373,14 +442,29 @@ window.IceCircuit.Game = class Game {
     const scaleY = this.renderHeight / h;
     ctx.setTransform(scaleX, 0, 0, scaleY, 0, 0);
 
+    // Subtle screen shake on obstacle impact
+    if (this._shakeTimer > 0) {
+      const mag = (this._shakeTimer / 0.22) * 5;
+      ctx.translate((Math.random() - 0.5) * mag * 2, (Math.random() - 0.5) * mag * 2);
+    }
+
     // 1. Ice Circuit track & snowy surroundings (golden finish lights on final lap)
     const isFinalLap = this.state === this.cfg.STATES.PLAYING && this.lap === this.targetLaps;
     this.track.draw(ctx, this._elapsed, isFinalLap);
 
-    // 2. Animated player racing car positioned on the track
-    this.car.draw(ctx, this._elapsed);
+    // 2. Moving track obstacles / blockers
+    this.obstacles.draw(ctx, this._elapsed);
 
-    // 3. Soft drifting snowfall & finish-line confetti burst
+    // 3. Animated player racing car positioned on the track (subtle blink on hit cooldown)
+    ctx.save();
+    if (this._hitCooldown > 0 && Math.floor(this._hitCooldown * 18) % 2 === 0) {
+      ctx.globalAlpha = 0.65;
+    }
+    this.car.draw(ctx, this._elapsed);
+    ctx.restore();
+
+    // 4. Impact sparks, drifting snowfall & finish-line confetti burst
+    this._drawImpactSparks(ctx);
     this._drawSnow(ctx);
     this._drawConfetti(ctx);
 
@@ -391,6 +475,19 @@ window.IceCircuit.Game = class Game {
     this._drawLapBanner(ctx);
     this._drawDiagnostics(ctx);
     this._drawSpeedGauge(ctx);
+  }
+
+  _drawImpactSparks(ctx) {
+    if (!this._impactSparks.length) return;
+    ctx.save();
+    for (const sp of this._impactSparks) {
+      ctx.globalAlpha = Math.max(0, 1 - sp.life / sp.maxLife);
+      ctx.fillStyle = sp.color;
+      ctx.beginPath();
+      ctx.arc(sp.x, sp.y, 2.8, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
   }
 
   _drawConfetti(ctx) {

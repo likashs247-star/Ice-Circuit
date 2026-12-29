@@ -132,6 +132,14 @@ Ice Circuit/
 - [x] Added **Level 1 · Basic** and **Level 2 · Challenge** selector buttons on the Main Menu
 - [x] Displays remaining clock time on the **`YOU WIN!`** overlay for timed levels
 
+## Phase 14 — Moving Obstacles Checklist
+
+- [x] Created `js/obstacles.js` (`ObstacleManager`) with two moving blocker types aligned to the track spline:
+  - **Sweeper Gate**: red/white striped hazard barricade gliding across the road width with amber beacon
+  - **Patrol Bot**: winter utility plow bot patrolling smoothly along a track lane with flashing strobe
+- [x] Added 1 gentle blocker on **Level 1** and 3 dynamic blockers on **Level 2**
+- [x] Implemented forgiving bounce/knockback collisions with screen shake, impact sparks, and brief cooldown blink
+
 ## Running Locally
 
 Open `index.html` directly in a browser, or serve the folder with any static server:

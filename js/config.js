@@ -50,6 +50,10 @@ window.IceCircuit.Config = {
         { type: "slush", frac: 0.31, side: 20, rx: 38, ry: 20 },
         // Soft snow drift on the far outer edge
         { type: "powder", frac: 0.78, side: 22, rx: 40, ry: 20 }
+      ],
+      obstacles: [
+        // One slow, friendly sliding blocker on the far straight to practice dodging
+        { type: "sweeper", frac: 0.44, speed: 1.15, phase: 0.0, radius: 13 }
       ]
     },
     2: {
@@ -92,6 +96,12 @@ window.IceCircuit.Config = {
         // High-grip grit zones for clean launches & exits
         { type: "frosted", frac: 0.02, side: 0, rx: 46, ry: 28 },
         { type: "frosted", frac: 0.57, side: 0, rx: 42, ry: 24 }
+      ],
+      obstacles: [
+        // Dynamic blockers for the Level 2 Ice Challenge
+        { type: "sweeper", frac: 0.28, speed: 1.75, phase: 0.4, radius: 13 },
+        { type: "patrol", frac: 0.55, span: 0.055, side: -16, speed: 1.45, phase: 1.2, radius: 12 },
+        { type: "sweeper", frac: 0.80, speed: 2.05, phase: 2.3, radius: 13 }
       ]
     }
   },
