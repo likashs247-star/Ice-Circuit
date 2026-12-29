@@ -7,7 +7,7 @@
   const canvas = document.getElementById("game-canvas");
   const hudStatus = document.getElementById("hud-status");
   const hudLevel = document.getElementById("hud-level");
-  const hudMoves = document.getElementById("hud-moves");
+  const hudSpeed = document.getElementById("hud-speed");
 
   const overlayMenu = document.getElementById("overlay-menu");
   const overlayPause = document.getElementById("overlay-pause");
@@ -19,11 +19,11 @@
   const btnPause = document.getElementById("btn-pause");
 
   function syncUI(snapshot) {
-    const { state, level, moves } = snapshot;
+    const { state, level, speedKmh } = snapshot;
 
     hudStatus.textContent = state;
     hudLevel.textContent = String(level).padStart(2, "0");
-    hudMoves.textContent = String(moves);
+    hudSpeed.textContent = `${speedKmh} km/h`;
 
     const isMenu = state === Config.STATES.MENU;
     const isPaused = state === Config.STATES.PAUSED;
@@ -39,19 +39,20 @@
   const game = new Game(canvas, syncUI);
 
   const input = new InputHandler({
-    onMove: (dx, dy) => game.move(dx, dy),
     onReset: () => {
       if (game.state === Config.STATES.PLAYING) {
-        game.resetBoard();
+        game.resetCar();
       }
     },
     onTogglePause: () => game.togglePause()
   });
 
+  game.setInput(input);
+
   btnStart.addEventListener("click", () => game.startGame());
   btnResume.addEventListener("click", () => game.togglePause());
   btnMenu.addEventListener("click", () => game.returnToMenu());
-  btnReset.addEventListener("click", () => game.resetBoard());
+  btnReset.addEventListener("click", () => game.resetCar());
   btnPause.addEventListener("click", () => game.togglePause());
 
   input.attach();

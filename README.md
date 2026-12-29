@@ -11,9 +11,10 @@ Ice Circuit/
 ├── css/
 │   └── styles.css      # Theme, layout, HUD, overlays, and responsive styles
 ├── js/
-│   ├── config.js       # Canvas dimensions, track settings, states, and palette
+│   ├── config.js       # Canvas dimensions, track, car settings, and palette
 │   ├── track.js        # Closed-loop ice racing track, curbs, and snowy scenery
-│   ├── input.js        # Keyboard handler (Arrows/WASD, R, P/Esc)
+│   ├── car.js          # Animated player racing car and driving baseline
+│   ├── input.js        # Continuous keyboard handler (Arrows/WASD, R, P/Esc)
 │   ├── game.js         # Core game loop, state management, and canvas renderer
 │   └── main.js         # Entry point wiring DOM controls, input, and game
 └── assets/
@@ -47,6 +48,14 @@ Ice Circuit/
 - [x] Added snowy surroundings with sculpted snow drifts, frozen infield pond, snow-capped pine trees, icy rocks, glowing crystals, corner chevrons, pit canopy, and pulsing trackside lamps
 - [x] Pre-baked static track layer to an offscreen 2× canvas for crisp, smooth 60 FPS rendering
 - [x] Added `getStartTransform()` and `isPointOnRoad(x, y)` helpers ready for Phase 4 car physics
+
+## Phase 4 — Player Car Creation Checklist
+
+- [x] Created detailed top-down racing car in `js/car.js` with high-contrast crimson/white/cyan livery
+- [x] Positioned car directly on the track's start/finish grid aligned with the road direction
+- [x] Added simple animations: idle engine vibration, pivoting front wheels, headlight cones, glowing brake lights, exhaust boost flicker, and drifting frost exhaust puffs
+- [x] Upgraded `js/input.js` to track continuous held keys for smooth driving (with `blur` reset)
+- [x] Updated HUD to display live car `SPEED` (`km/h`) alongside `STATUS` and `LEVEL`
 
 ## Running Locally
 

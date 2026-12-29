@@ -1,6 +1,6 @@
 /**
  * Ice Circuit — Configuration & Constants
- * Phase 3: Logical game resolution, DPR cap, snowy landscape, and icy track palette.
+ * Phase 4: Logical game resolution, snowy landscape, track, and player car config.
  */
 window.IceCircuit = window.IceCircuit || {};
 
@@ -14,8 +14,22 @@ window.IceCircuit.Config = {
   TRACK: {
     ROAD_WIDTH: 92,
     CURB_WIDTH: 10,
-    SPLINE_SAMPLES: 240,
-    MOVE_STEP: 24
+    SPLINE_SAMPLES: 240
+  },
+
+  // Player racing car dimensions & gentle handling baseline
+  CAR: {
+    LENGTH: 40,
+    WIDTH: 22,
+    MAX_SPEED: 220,
+    MAX_REVERSE: -90,
+    ACCELERATION: 210,
+    BRAKE_DECEL: 290,
+    DRAG: 1.35,
+    TURN_RATE: 2.85,
+    MAX_STEER_ANGLE: 0.48,
+    MAX_SPEED_KMH: 180,
+    EXHAUST_MAX_PARTICLES: 28
   },
 
   BACKGROUND: {
@@ -65,10 +79,19 @@ window.IceCircuit.Config = {
     lampGlow: "rgba(255, 232, 148, 0.55)",
     lampCore: "#fff5c2",
 
-    // Player test marker
-    puckCore: "#5ce1ff",
-    puckEdge: "#1172a3",
-    puckGlow: "rgba(17, 114, 163, 0.45)",
+    // Player car livery (high-contrast racing crimson/coral against ice blue)
+    carBodyMain: "#e63946",
+    carBodyDark: "#a81d2a",
+    carBodyHighlight: "#ff6b78",
+    carStripe: "#f8fdff",
+    carAccent: "#5ce1ff",
+    carWing: "#1a2f42",
+    carTire: "#16202a",
+    carRim: "#8ea8bd",
+    carCockpit: "#0e2235",
+    carHelmet: "#ffffff",
+    carHeadlight: "rgba(255, 248, 200, 0.36)",
+    carBrakeGlow: "rgba(255, 68, 85, 0.9)",
 
     // Subtle overlay UI text on canvas
     hudPlate: "rgba(8, 28, 46, 0.72)",
