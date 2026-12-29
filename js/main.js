@@ -17,6 +17,8 @@
   const btnMenu = document.getElementById("btn-menu");
   const btnReset = document.getElementById("btn-reset");
   const btnPause = document.getElementById("btn-pause");
+  const btnBrake = document.getElementById("btn-brake");
+  const btnBoost = document.getElementById("btn-boost");
 
   function syncUI(snapshot) {
     const { state, level, speedKmh } = snapshot;
@@ -26,6 +28,7 @@
     hudSpeed.textContent = `${speedKmh} km/h`;
 
     const isMenu = state === Config.STATES.MENU;
+    const isPlaying = state === Config.STATES.PLAYING;
     const isPaused = state === Config.STATES.PAUSED;
 
     overlayMenu.classList.toggle("hidden", !isMenu);
@@ -33,7 +36,27 @@
 
     btnReset.disabled = isMenu;
     btnPause.disabled = isMenu;
+    btnBrake.disabled = !isPlaying;
+    btnBoost.disabled = !isPlaying;
     btnPause.textContent = isPaused ? "Resume" : "Pause";
+  }
+
+  function bindHoldButton(button, controlName, input) {
+    const press = (event) => {
+      if (button.disabled) return;
+      event.preventDefault();
+      input.setControl(controlName, true);
+      button.classList.add("is-active");
+    };
+    const release = () => {
+      input.setControl(controlName, false);
+      button.classList.remove("is-active");
+    };
+
+    button.addEventListener("pointerdown", press);
+    button.addEventListener("pointerup", release);
+    button.addEventListener("pointerleave", release);
+    button.addEventListener("pointercancel", release);
   }
 
   const game = new Game(canvas, syncUI);
@@ -54,6 +77,9 @@
   btnMenu.addEventListener("click", () => game.returnToMenu());
   btnReset.addEventListener("click", () => game.resetCar());
   btnPause.addEventListener("click", () => game.togglePause());
+
+  bindHoldButton(btnBrake, "brake", input);
+  bindHoldButton(btnBoost, "boost", input);
 
   input.attach();
 

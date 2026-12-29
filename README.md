@@ -66,6 +66,14 @@ Ice Circuit/
 - [x] Added fading frost/tire skid trails during hard turns and snow tracks when off-road
 - [x] Expanded bottom diagnostic readout to include live `DRIFT` indicator
 
+## Phase 6 — Acceleration & Braking Checklist
+
+- [x] Added dedicated **Boost / Accelerate** (`Shift`) control to accelerate smoothly up to turbo speed (`220 km/h`)
+- [x] Added dedicated progressive **Brake** (`Space`) control for smooth stopping with bright brake lights and skid marks
+- [x] Added hold-to-use on-screen **Brake** and **Boost** pedal buttons in the controls bar (mouse & touch friendly)
+- [x] Added compact canvas **speedometer gauge** showing live `km/h`, cruise/boost threshold tick, and `TURBO BOOST` / `BRAKING` state
+- [x] Enhanced turbo exhaust jet flare and cyan-tinted boost puffs when accelerating with `Shift`
+
 ## Running Locally
 
 Open `index.html` directly in a browser, or serve the folder with any static server:

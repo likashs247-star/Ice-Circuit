@@ -1,6 +1,6 @@
 /**
- * Ice Circuit — Keyboard Input Handler
- * Tracks continuous held state for smooth car driving plus one-shot shortcuts.
+ * Ice Circuit — Keyboard & Pedal Input Handler
+ * Tracks continuous held state for smooth driving, acceleration/boost, and braking.
  */
 window.IceCircuit = window.IceCircuit || {};
 
@@ -11,7 +11,9 @@ window.IceCircuit.InputHandler = class InputHandler {
       up: false,
       down: false,
       left: false,
-      right: false
+      right: false,
+      boost: false,
+      brake: false
     };
 
     this._onKeyDown = this._onKeyDown.bind(this);
@@ -35,11 +37,19 @@ window.IceCircuit.InputHandler = class InputHandler {
     return this.controls;
   }
 
+  setControl(name, value) {
+    if (name in this.controls) {
+      this.controls[name] = !!value;
+    }
+  }
+
   clearControls() {
     this.controls.up = false;
     this.controls.down = false;
     this.controls.left = false;
     this.controls.right = false;
+    this.controls.boost = false;
+    this.controls.brake = false;
   }
 
   _onKeyDown(event) {
@@ -65,6 +75,12 @@ window.IceCircuit.InputHandler = class InputHandler {
       case "arrowright":
       case "d":
         this.controls.right = true;
+        break;
+      case "shift":
+        this.controls.boost = true;
+        break;
+      case " ":
+        this.controls.brake = true;
         break;
       case "r":
         if (!event.repeat) this.handlers.onReset?.();
@@ -97,6 +113,12 @@ window.IceCircuit.InputHandler = class InputHandler {
       case "arrowright":
       case "d":
         this.controls.right = false;
+        break;
+      case "shift":
+        this.controls.boost = false;
+        break;
+      case " ":
+        this.controls.brake = false;
         break;
       default:
         break;

@@ -199,8 +199,9 @@ window.IceCircuit.Game = class Game {
     // 3. Soft drifting snowfall overlay
     this._drawSnow(ctx);
 
-    // 4. Compact bottom-left diagnostic pill
+    // 4. Compact bottom-left diagnostic pill & bottom-right speed gauge
     this._drawDiagnostics(ctx);
+    this._drawSpeedGauge(ctx);
   }
 
   _drawSnow(ctx) {
@@ -218,13 +219,17 @@ window.IceCircuit.Game = class Game {
     const { cfg } = this;
     const onRoad = this.track.isPointOnRoad(this.car.x, this.car.y);
     const surfaceLabel = onRoad ? "ON ICE ROAD" : "OFF ROAD";
-    const driftTag = this.car.isDrifting ? "  •  DRIFT" : "";
-    const text = `800×600 @ ${this.dpr.toFixed(1)}x DPR  •  ${surfaceLabel}  •  ${this.car.getSpeedKmh()} km/h${driftTag}`;
+    const statusTags = [];
+    if (this.car.isBoosting) statusTags.push("BOOST");
+    if (this.car.isBraking) statusTags.push("BRAKE");
+    else if (this.car.isDrifting) statusTags.push("DRIFT");
+    const extra = statusTags.length ? `  •  ${statusTags.join(" / ")}` : "";
+    const text = `800×600 @ ${this.dpr.toFixed(1)}x DPR  •  ${surfaceLabel}${extra}`;
 
     ctx.save();
     ctx.font = '11px ui-monospace, Consolas, monospace';
     const textW = ctx.measureText(text).width;
-    const pillW = Math.max(310, Math.ceil(textW + 22));
+    const pillW = Math.max(250, Math.ceil(textW + 22));
 
     ctx.fillStyle = cfg.COLORS.hudPlate;
     ctx.beginPath();
@@ -239,6 +244,89 @@ window.IceCircuit.Game = class Game {
     ctx.textAlign = "left";
     ctx.textBaseline = "middle";
     ctx.fillText(text, 22, cfg.CANVAS_HEIGHT - 20);
+    ctx.restore();
+  }
+
+  _drawSpeedGauge(ctx) {
+    const { cfg } = this;
+    const panelW = 196;
+    const panelH = 34;
+    const x = cfg.CANVAS_WIDTH - panelW - 12;
+    const y = cfg.CANVAS_HEIGHT - panelH - 10;
+
+    const ratio = this.car.getSpeedRatio();
+    const cruiseRatio = cfg.CAR.MAX_SPEED / cfg.CAR.BOOST_MAX_SPEED;
+    const barX = x + 10;
+    const barY = y + 21;
+    const barW = panelW - 20;
+    const barH = 7;
+
+    ctx.save();
+    ctx.fillStyle = cfg.COLORS.hudPlate;
+    ctx.beginPath();
+    if (ctx.roundRect) {
+      ctx.roundRect(x, y, panelW, panelH, 8);
+    } else {
+      ctx.rect(x, y, panelW, panelH);
+    }
+    ctx.fill();
+
+    // Header label + live speed
+    ctx.font = 'bold 10px ui-monospace, Consolas, monospace';
+    ctx.fillStyle = this.car.isBraking
+      ? "#ff7a85"
+      : this.car.isBoosting
+        ? "#9df0ff"
+        : cfg.COLORS.textMuted;
+    ctx.textAlign = "left";
+    ctx.textBaseline = "middle";
+    ctx.fillText(
+      this.car.isBraking ? "BRAKING" : this.car.isBoosting ? "TURBO BOOST" : "SPEED",
+      barX,
+      y + 11
+    );
+
+    ctx.fillStyle = cfg.COLORS.textLight;
+    ctx.textAlign = "right";
+    ctx.fillText(`${this.car.getSpeedKmh()} km/h`, x + panelW - 10, y + 11);
+
+    // Track bar background
+    ctx.fillStyle = "rgba(255, 255, 255, 0.16)";
+    ctx.beginPath();
+    if (ctx.roundRect) {
+      ctx.roundRect(barX, barY, barW, barH, 3.5);
+    } else {
+      ctx.rect(barX, barY, barW, barH);
+    }
+    ctx.fill();
+
+    // Cruise/Boost divider tick
+    const tickX = barX + barW * cruiseRatio;
+    ctx.fillStyle = "rgba(255, 255, 255, 0.45)";
+    ctx.fillRect(tickX, barY - 1, 1.5, barH + 2);
+
+    // Active speed fill
+    if (ratio > 0.005) {
+      const fillW = Math.max(4, barW * ratio);
+      const grad = ctx.createLinearGradient(barX, 0, barX + barW, 0);
+      if (this.car.isBraking) {
+        grad.addColorStop(0, "#ff4f5e");
+        grad.addColorStop(1, "#ff8b94");
+      } else {
+        grad.addColorStop(0, "#46c7eb");
+        grad.addColorStop(0.72, "#7ae8ff");
+        grad.addColorStop(1, "#c2fbff");
+      }
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      if (ctx.roundRect) {
+        ctx.roundRect(barX, barY, fillW, barH, 3.5);
+      } else {
+        ctx.rect(barX, barY, fillW, barH);
+      }
+      ctx.fill();
+    }
+
     ctx.restore();
   }
 };

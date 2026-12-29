@@ -39,11 +39,11 @@
         <!-- Start / Menu Overlay -->
         <section class="overlay" id="overlay-menu" aria-label="Main Menu">
           <div class="panel">
-            <p class="eyebrow">PHASE 5 &middot; CAR MOVEMENT READY</p>
+            <p class="eyebrow">PHASE 6 &middot; ACCELERATION &amp; BRAKING</p>
             <h1>ICE CIRCUIT</h1>
             <p class="subtitle">
-              Smooth all-direction driving with Arrow Keys or WASD, normalized
-              diagonals, gentle ice drift inertia, and off-road snow drag.
+              Hold Shift to boost up to turbo speed or Space to brake smoothly,
+              with live speed gauge, brighter brake lights, and responsive controls.
             </p>
             <div class="actions">
               <button class="btn btn-primary" id="btn-start" type="button">Start Game</button>
@@ -66,11 +66,15 @@
 
       <footer class="controls-bar">
         <div class="control-hints">
-          <span><kbd>Arrow Keys</kbd> / <kbd>WASD</kbd> Drive in all directions</span>
+          <span><kbd>Arrows</kbd>/<kbd>WASD</kbd> Drive</span>
+          <span><kbd>Shift</kbd> Boost</span>
+          <span><kbd>Space</kbd> Brake</span>
           <span><kbd>R</kbd> Reset</span>
-          <span><kbd>P</kbd> / <kbd>Esc</kbd> Pause</span>
+          <span><kbd>P</kbd>/<kbd>Esc</kbd> Pause</span>
         </div>
         <div class="control-buttons">
+          <button class="btn btn-small btn-brake" id="btn-brake" type="button" disabled>Brake</button>
+          <button class="btn btn-small btn-boost" id="btn-boost" type="button" disabled>Boost</button>
           <button class="btn btn-small" id="btn-reset" type="button" disabled>Reset</button>
           <button class="btn btn-small" id="btn-pause" type="button" disabled>Pause</button>
         </div>

@@ -270,6 +270,22 @@ body {
 .btn-small {
   padding: 0.42rem 0.9rem;
   font-size: 0.8rem;
+  user-select: none;
+  touch-action: none;
+}
+
+.btn-brake.is-active,
+.btn-brake:active:not(:disabled) {
+  background: rgba(230, 57, 70, 0.88);
+  border-color: rgba(255, 138, 148, 0.9);
+  color: #ffffff;
+}
+
+.btn-boost.is-active,
+.btn-boost:active:not(:disabled) {
+  background: rgba(45, 188, 232, 0.9);
+  border-color: rgba(173, 244, 255, 0.95);
+  color: #04131f;
 }
 
 /* Controls Footer */

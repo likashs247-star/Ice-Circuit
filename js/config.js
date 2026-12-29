@@ -17,21 +17,24 @@ window.IceCircuit.Config = {
     SPLINE_SAMPLES: 240
   },
 
-  // Player racing car dimensions & smooth all-direction ice movement tuning
+  // Player racing car dimensions, acceleration, braking & smooth ice movement
   CAR: {
     LENGTH: 40,
     WIDTH: 22,
-    MAX_SPEED: 255,
-    OFFROAD_MAX_SPEED: 135,
-    ACCELERATION: 460,
-    COAST_DRAG: 2.1,
+    MAX_SPEED: 225,
+    BOOST_MAX_SPEED: 315,
+    OFFROAD_MAX_SPEED: 130,
+    ACCELERATION: 440,
+    BOOST_ACCEL: 690,
+    BRAKE_DECEL: 560,
+    COAST_DRAG: 2.0,
     OFFROAD_DRAG: 4.8,
     TURN_RESPONSE: 11.5,
-    ICE_GRIP: 4.2,
+    ICE_GRIP: 4.4,
     MAX_STEER_ANGLE: 0.5,
-    MAX_SPEED_KMH: 180,
-    EXHAUST_MAX_PARTICLES: 34,
-    SKID_MAX_POINTS: 90
+    MAX_SPEED_KMH: 220,
+    EXHAUST_MAX_PARTICLES: 40,
+    SKID_MAX_POINTS: 100
   },
 
   BACKGROUND: {
