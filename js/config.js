@@ -17,24 +17,29 @@ window.IceCircuit.Config = {
     SPLINE_SAMPLES: 240
   },
 
-  // Player racing car dimensions, acceleration, braking & smooth ice movement
+  // Player racing car dimensions, steering, acceleration, braking & ice grip
   CAR: {
     LENGTH: 40,
     WIDTH: 22,
-    MAX_SPEED: 225,
-    BOOST_MAX_SPEED: 315,
+    MAX_SPEED: 235,
+    BOOST_MAX_SPEED: 320,
+    MAX_REVERSE: -95,
     OFFROAD_MAX_SPEED: 130,
-    ACCELERATION: 440,
-    BOOST_ACCEL: 690,
-    BRAKE_DECEL: 560,
-    COAST_DRAG: 2.0,
-    OFFROAD_DRAG: 4.8,
-    TURN_RESPONSE: 11.5,
-    ICE_GRIP: 4.4,
-    MAX_STEER_ANGLE: 0.5,
+    ACCELERATION: 340,
+    BOOST_ACCEL: 560,
+    BRAKE_DECEL: 540,
+    COAST_DRAG: 1.55,
+    OFFROAD_DRAG: 4.5,
+    TURN_RATE: 3.15,
+    STEER_RATE: 6.8,
+    STEER_RETURN_RATE: 8.8,
+    MAX_STEER_ANGLE: 0.52,
+    ICE_LATERAL_GRIP: 5.4,
+    HANDBRAKE_LATERAL_GRIP: 2.5,
+    OFFROAD_LATERAL_GRIP: 6.5,
     MAX_SPEED_KMH: 220,
     EXHAUST_MAX_PARTICLES: 40,
-    SKID_MAX_POINTS: 100
+    SKID_MAX_POINTS: 110
   },
 
   BACKGROUND: {

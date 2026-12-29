@@ -1,7 +1,8 @@
 /**
  * Ice Circuit — Player Racing Car
- * Phase 6: Smooth all-direction movement with dedicated Acceleration/Boost (Shift)
- * and progressive Braking (Space), ice drift inertia, skid marks, and animations.
+ * Phase 7: True car-relative smooth Left/Right steering system with
+ * self-centering front wheels, speed-sensitive turn rate, icy lateral drift grip,
+ * forward throttle/reverse, Turbo Boost (Shift), and Handbrake/Brake (Space).
  */
 window.IceCircuit = window.IceCircuit || {};
 
@@ -14,8 +15,11 @@ window.IceCircuit.Car = class Car {
     this.vy = 0;
     this.angle = angle;
     this.speed = 0;
+    this.forwardSpeed = 0;
+    this.lateralSpeed = 0;
 
     this.steerAngle = 0;
+    this.steerNormalized = 0; // -1 (full left) to +1 (full right)
     this.isAccelerating = false;
     this.isBoosting = false;
     this.isBraking = false;
@@ -36,7 +40,10 @@ window.IceCircuit.Car = class Car {
     this.vy = 0;
     this.angle = angle;
     this.speed = 0;
+    this.forwardSpeed = 0;
+    this.lateralSpeed = 0;
     this.steerAngle = 0;
+    this.steerNormalized = 0;
     this.isAccelerating = false;
     this.isBoosting = false;
     this.isBraking = false;
@@ -58,7 +65,7 @@ window.IceCircuit.Car = class Car {
   }
 
   /**
-   * Advances movement, acceleration/boost, braking, ice drift physics, and animations.
+   * Advances smooth car steering, throttle/reverse, braking, icy lateral grip, and animations.
    */
   update(dt, controls, active, onRoad = true) {
     const carCfg = this.cfg.CAR;
@@ -66,27 +73,27 @@ window.IceCircuit.Car = class Car {
     this.isOffRoad = !onRoad;
 
     if (active && controls) {
-      let ix = (controls.right ? 1 : 0) - (controls.left ? 1 : 0);
-      let iy = (controls.down ? 1 : 0) - (controls.up ? 1 : 0);
-      const inputLen = Math.hypot(ix, iy);
-      const hasDirInput = inputLen > 0;
+      const steerInput = (controls.right ? 1 : 0) - (controls.left ? 1 : 0);
+      const wantHandbrake = !!controls.brake;
+      const wantBoost = !!controls.boost && !wantHandbrake;
+      const wantForward = !!controls.up || wantBoost;
+      const wantBackward = !!controls.down && !wantHandbrake;
 
-      if (hasDirInput) {
-        ix /= inputLen;
-        iy /= inputLen;
-      }
+      // 1. Smooth self-centering steering angle (Left = negative, Right = positive)
+      const targetSteer = steerInput * carCfg.MAX_STEER_ANGLE;
+      const steerResponse = steerInput !== 0 ? carCfg.STEER_RATE : carCfg.STEER_RETURN_RATE;
+      this.steerAngle += (targetSteer - this.steerAngle) * Math.min(1, steerResponse * dt);
+      this.steerNormalized = this.steerAngle / carCfg.MAX_STEER_ANGLE;
 
-      const wantBrake = !!controls.brake;
-      const wantBoost = !!controls.boost && !wantBrake;
+      // Local forward & right unit vectors from current heading
+      const fx = Math.cos(this.angle);
+      const fy = Math.sin(this.angle);
+      const rx = -fy;
+      const ry = fx;
 
-      // Boost can propel either along directional input or straight ahead along current heading
-      let thrustX = ix;
-      let thrustY = iy;
-      const hasThrust = hasDirInput || (wantBoost && !wantBrake);
-      if (!hasDirInput && wantBoost) {
-        thrustX = Math.cos(this.angle);
-        thrustY = Math.sin(this.angle);
-      }
+      // Decompose current world velocity into forward and sideways components
+      let fwd = this.vx * fx + this.vy * fy;
+      let lat = this.vx * rx + this.vy * ry;
 
       const maxSpeed = !onRoad
         ? wantBoost
@@ -96,99 +103,102 @@ window.IceCircuit.Car = class Car {
           ? carCfg.BOOST_MAX_SPEED
           : carCfg.MAX_SPEED;
 
-      const accel = wantBoost ? carCfg.BOOST_ACCEL : carCfg.ACCELERATION;
-      const drag = onRoad ? carCfg.COAST_DRAG : carCfg.OFFROAD_DRAG;
+      // 2. Throttle, reverse, handbrake, and coasting drag
+      let brakingActive = false;
 
-      if (wantBrake) {
-        // Strong progressive braking to a clean stop
-        const curSpeed = Math.hypot(this.vx, this.vy);
-        if (curSpeed > 0) {
+      if (wantHandbrake) {
+        brakingActive = true;
+        if (Math.abs(fwd) > 0) {
           const drop = carCfg.BRAKE_DECEL * dt;
-          const nextSpeed = Math.max(0, curSpeed - drop);
-          const scale = nextSpeed / curSpeed;
-          this.vx *= scale;
-          this.vy *= scale;
+          fwd = Math.abs(fwd) <= drop ? 0 : fwd - Math.sign(fwd) * drop;
         }
-      } else if (hasThrust) {
-        const targetVx = thrustX * maxSpeed;
-        const targetVy = thrustY * maxSpeed;
-
-        // Smooth icy acceleration toward target velocity vector
-        const grip = onRoad
-          ? wantBoost
-            ? carCfg.ICE_GRIP * 1.18
-            : carCfg.ICE_GRIP
-          : carCfg.OFFROAD_DRAG * 1.15;
-        const blend = Math.min(1, grip * dt);
-        this.vx += (targetVx - this.vx) * blend;
-        this.vy += (targetVy - this.vy) * blend;
-
-        // Responsive low-speed launch kick
-        if (this.speed < maxSpeed * 0.7) {
-          this.vx += thrustX * accel * 0.25 * dt;
-          this.vy += thrustY * accel * 0.25 * dt;
+      } else if (wantForward) {
+        const accel = wantBoost ? carCfg.BOOST_ACCEL : carCfg.ACCELERATION;
+        if (fwd < -8) {
+          // Braking out of reverse
+          fwd += carCfg.BRAKE_DECEL * dt;
+          brakingActive = true;
+        } else {
+          fwd += accel * dt;
+        }
+      } else if (wantBackward) {
+        if (fwd > 12) {
+          // Braking down from forward speed
+          fwd -= carCfg.BRAKE_DECEL * dt;
+          brakingActive = true;
+        } else {
+          // Smooth reverse gear
+          fwd -= carCfg.ACCELERATION * 0.65 * dt;
         }
       } else {
-        // Gentle coasting deceleration
-        const decay = Math.max(0, 1 - drag * dt);
-        this.vx *= decay;
-        this.vy *= decay;
+        const drag = onRoad ? carCfg.COAST_DRAG : carCfg.OFFROAD_DRAG;
+        fwd *= Math.max(0, 1 - drag * dt);
       }
 
-      // Smoothly clamp top speed
+      // Smoothly clamp forward/reverse speed limits (handles transition out of boost or onto snow)
+      if (fwd > maxSpeed) {
+        const blend = Math.min(1, 5.2 * dt);
+        fwd += (maxSpeed - fwd) * blend;
+      } else if (fwd < carCfg.MAX_REVERSE) {
+        fwd = carCfg.MAX_REVERSE;
+      }
+
+      if (Math.abs(fwd) < 1.5 && !wantForward && !wantBackward) {
+        fwd = 0;
+      }
+
+      // 3. Speed-sensitive smooth turning around the racing track
+      const absFwd = Math.abs(fwd);
+      if (absFwd > 4) {
+        const direction = fwd >= 0 ? 1 : -1;
+        // Agile at low/medium speeds, slightly calmer at turbo speed
+        const lowSpeedRamp = Math.min(1, absFwd / 75);
+        const highSpeedStability = 1 - 0.24 * Math.min(1, absFwd / carCfg.BOOST_MAX_SPEED);
+        const handbrakeTurnBoost = wantHandbrake ? 1.28 : 1;
+
+        this.angle +=
+          this.steerNormalized *
+          carCfg.TURN_RATE *
+          lowSpeedRamp *
+          highSpeedStability *
+          handbrakeTurnBoost *
+          direction *
+          dt;
+      }
+
+      // 4. Icy lateral grip (smooth drift on turns, looser while handbraking)
+      const lateralGrip = !onRoad
+        ? carCfg.OFFROAD_LATERAL_GRIP
+        : wantHandbrake
+          ? carCfg.HANDBRAKE_LATERAL_GRIP
+          : carCfg.ICE_LATERAL_GRIP;
+      lat *= Math.max(0, 1 - lateralGrip * dt);
+      if (Math.abs(lat) < 0.8) lat = 0;
+
+      // Reconstruct world velocity using the updated heading
+      const nfx = Math.cos(this.angle);
+      const nfy = Math.sin(this.angle);
+      const nrx = -nfy;
+      const nry = nfx;
+
+      this.vx = nfx * fwd + nrx * lat;
+      this.vy = nfy * fwd + nry * lat;
+      this.forwardSpeed = fwd;
+      this.lateralSpeed = lat;
       this.speed = Math.hypot(this.vx, this.vy);
-      if (this.speed > maxSpeed) {
-        const excessBlend = Math.min(1, 5.5 * dt);
-        const clampedSpeed = this.speed + (maxSpeed - this.speed) * excessBlend;
-        const scale = clampedSpeed / this.speed;
-        this.vx *= scale;
-        this.vy *= scale;
-        this.speed = clampedSpeed;
-      } else if (this.speed < 2 && (!hasThrust || wantBrake)) {
-        this.vx = 0;
-        this.vy = 0;
-        this.speed = 0;
-      }
 
-      // Determine heading target
-      let desiredAngle = this.angle;
-      if (hasDirInput) {
-        desiredAngle = Math.atan2(iy, ix);
-      } else if (this.speed > 12 && !wantBrake) {
-        desiredAngle = Math.atan2(this.vy, this.vx);
-      }
-
-      const angleDiff = this._normalizeAngle(desiredAngle - this.angle);
-
-      // Smoothly rotate car nose toward direction of travel
-      const turnRate = carCfg.TURN_RESPONSE * (0.45 + 0.55 * Math.min(1, this.speed / 120));
-      this.angle += angleDiff * Math.min(1, turnRate * dt);
-      this.angle = this._normalizeAngle(this.angle);
-
-      // Front wheels visibly steer into turns
-      const targetSteer = Math.max(
-        -carCfg.MAX_STEER_ANGLE,
-        Math.min(carCfg.MAX_STEER_ANGLE, angleDiff * 0.9)
-      );
-      this.steerAngle += (targetSteer - this.steerAngle) * Math.min(1, 14 * dt);
-
-      // State flags for lights, boost flame, and skid marks
-      const velAngleDiff =
-        this.speed > 45 ? Math.abs(this._normalizeAngle(Math.atan2(this.vy, this.vx) - this.angle)) : 0;
-
-      this.isBoosting = wantBoost && !wantBrake;
-      this.isAccelerating = hasThrust && !wantBrake && velAngleDiff < 1.25;
-      this.isBraking =
-        wantBrake || (hasDirInput && this.speed > 55 && Math.abs(angleDiff) > 2.0);
+      // Visual state flags
+      this.isBoosting = wantBoost && !wantHandbrake;
+      this.isAccelerating = wantForward && !wantHandbrake && !brakingActive;
+      this.isBraking = brakingActive;
       this.isDrifting =
-        (this.speed > 75 && (velAngleDiff > 0.38 || Math.abs(angleDiff) > 0.72)) ||
-        (wantBrake && this.speed > 85);
+        (this.speed > 75 && Math.abs(lat) > 22) || (wantHandbrake && this.speed > 70);
 
       // Integrate world position
       this.x += this.vx * dt;
       this.y += this.vy * dt;
 
-      // Softly contain car inside the logical game screen bounds
+      // Softly contain car inside the logical 800x600 game screen bounds
       const margin = 22;
       if (this.x < margin) {
         this.x = margin;
@@ -211,16 +221,11 @@ window.IceCircuit.Car = class Car {
       this.isBraking = false;
       this.isDrifting = false;
       this.steerAngle += (0 - this.steerAngle) * Math.min(1, 10 * dt);
+      this.steerNormalized = this.steerAngle / carCfg.MAX_STEER_ANGLE;
     }
 
     this._updateSkidMarks(dt);
     this._updateExhaust(dt);
-  }
-
-  _normalizeAngle(a) {
-    while (a > Math.PI) a -= Math.PI * 2;
-    while (a < -Math.PI) a += Math.PI * 2;
-    return a;
   }
 
   _updateSkidMarks(dt) {
@@ -228,7 +233,7 @@ window.IceCircuit.Car = class Car {
     const leaveTrail = this.isDrifting || (this.isOffRoad && this.speed > 38);
 
     this._skidTimer += dt;
-    if (leaveTrail && this._skidTimer >= 0.024) {
+    if (leaveTrail && this._skidTimer >= 0.022) {
       this._skidTimer = 0;
       const cos = Math.cos(this.angle);
       const sin = Math.sin(this.angle);
@@ -339,7 +344,7 @@ window.IceCircuit.Car = class Car {
 
     ctx.translate(0, vibY);
 
-    // 3. Tires (front pair pivots with steering)
+    // 3. Tires (front pair pivots smoothly with Left/Right steering)
     this._drawWheel(ctx, -halfL + 9, -halfW - 1.5, 9, 4.5, 0, COLORS);
     this._drawWheel(ctx, -halfL + 9, halfW + 1.5, 9, 4.5, 0, COLORS);
     this._drawWheel(ctx, halfL - 10, -halfW - 1.2, 8.5, 4.2, this.steerAngle, COLORS);

@@ -250,7 +250,7 @@ window.IceCircuit.Game = class Game {
   _drawSpeedGauge(ctx) {
     const { cfg } = this;
     const panelW = 196;
-    const panelH = 34;
+    const panelH = 48;
     const x = cfg.CANVAS_WIDTH - panelW - 12;
     const y = cfg.CANVAS_HEIGHT - panelH - 10;
 
@@ -326,6 +326,32 @@ window.IceCircuit.Game = class Game {
       }
       ctx.fill();
     }
+
+    // Compact live Steering indicator bar (L <-> R)
+    const steerY = y + 37;
+    const steerMid = barX + barW * 0.5;
+    const steerMaxSpan = barW * 0.34;
+    const steerOffset = this.car.steerNormalized * steerMaxSpan;
+
+    ctx.font = '9px ui-monospace, Consolas, monospace';
+    ctx.fillStyle = cfg.COLORS.textMuted;
+    ctx.textAlign = "left";
+    ctx.fillText("L", barX, steerY);
+    ctx.textAlign = "right";
+    ctx.fillText("R", barX + barW, steerY);
+
+    ctx.fillStyle = "rgba(255, 255, 255, 0.16)";
+    ctx.fillRect(steerMid - steerMaxSpan, steerY - 2, steerMaxSpan * 2, 4);
+
+    // Center tick
+    ctx.fillStyle = "rgba(255, 255, 255, 0.5)";
+    ctx.fillRect(steerMid - 0.75, steerY - 4, 1.5, 8);
+
+    // Active steering indicator dot
+    ctx.fillStyle = Math.abs(this.car.steerNormalized) > 0.08 ? "#7ae8ff" : "#b6d8eb";
+    ctx.beginPath();
+    ctx.arc(steerMid + steerOffset, steerY, 3.5, 0, Math.PI * 2);
+    ctx.fill();
 
     ctx.restore();
   }

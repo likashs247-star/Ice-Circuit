@@ -74,6 +74,14 @@ Ice Circuit/
 - [x] Added compact canvas **speedometer gauge** showing live `km/h`, cruise/boost threshold tick, and `TURBO BOOST` / `BRAKING` state
 - [x] Enhanced turbo exhaust jet flare and cyan-tinted boost puffs when accelerating with `Shift`
 
+## Phase 7 — Steering System Checklist
+
+- [x] Upgraded `js/car.js` to true car-relative **Left/Right steering** (`A/D` or `←/→`) with forward throttle (`W/↑`), reverse (`S/↓`), Boost (`Shift`), and Handbrake (`Space`)
+- [x] Added smooth self-centering steering angle interpolation matching visible front-wheel pivots
+- [x] Added speed-sensitive turning (agile on tight corners, stable at turbo speed, natural reverse steering)
+- [x] Added forward/lateral velocity decomposition for crisp icy drift grip around track bends (looser drift on handbrake)
+- [x] Added live **L / R Steering indicator** inside the bottom-right speedometer panel
+
 ## Running Locally
 
 Open `index.html` directly in a browser, or serve the folder with any static server:
